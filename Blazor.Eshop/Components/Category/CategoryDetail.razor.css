@@ -1,0 +1,10 @@
+/* CSS for CategoryDetail component */
+.layout-background {
+    min-height: 100vh;
+    background-color: #f2f3f5;
+}
+
+.content-paper {
+    min-height: calc(100vh - 48px);
+    background-color: white;
+}

@@ -1,0 +1,21 @@
+﻿@using MudBlazor
+
+<MudCard>
+    <MudCardMedia Image="@Slide.ImageSource" Height="350"></MudCardMedia>
+    <MudCardActions>
+        <MudButton Color="Color.Primary">@Slide.ButtonText</MudButton>
+    </MudCardActions>
+</MudCard>
+@code {
+    [Parameter, EditorRequired]
+    public HomePageSliderRazor.SliderViewModel Slide { get; set; } = default!;
+
+    [Parameter]
+    public EventCallback<HomePageSliderRazor.SliderViewModel> OnNavigate
+    { get; set; }
+
+    private Task HandleNavigation()
+    {
+        return OnNavigate.InvokeAsync(Slide);
+    }
+}

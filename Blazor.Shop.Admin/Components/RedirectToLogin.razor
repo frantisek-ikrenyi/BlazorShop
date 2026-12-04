@@ -1,0 +1,28 @@
+﻿@inject NavigationManager NavigationManager
+
+<div class="authorization-overlay">
+    <MudProgressCircular Indeterminate="true"
+                         Color="Color.Primary"
+                         Size="Size.Large" />
+
+    <MudText Typo="Typo.body1">
+        Redirecting to login…
+    </MudText>
+</div>
+
+@code {
+    protected override void OnAfterRender(bool firstRender)
+    {
+        if (!firstRender)
+            return;
+
+        var path = NavigationManager.ToBaseRelativePath(
+            NavigationManager.Uri);
+
+        var returnUrl = Uri.EscapeDataString("/" + path);
+
+        NavigationManager.NavigateTo(
+            $"/Account/Login?returnUrl={returnUrl}",
+            forceLoad: true);
+    }
+}

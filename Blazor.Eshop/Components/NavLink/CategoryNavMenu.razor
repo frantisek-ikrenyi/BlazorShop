@@ -1,0 +1,100 @@
+﻿@using Blazor.Shop.Model.LogicalEntities
+@using Microsoft.AspNetCore.Components
+
+@foreach (var category in RootCategories)
+{
+    @RenderCategory(category)
+}
+
+@code {
+    [Parameter]
+    public IEnumerable<Category> Categories { get; set; } = [];
+
+    [Parameter]
+    public Dictionary<Category, List<Category>> CatDictionary { get; set; } = [];
+
+    [Parameter]
+    public Dictionary<Category, bool> CatExpanded { get; set; } = [];
+
+    [Parameter]
+    public Func<Category, string> CategoryName { get; set; } =
+        c => $"Category {c.CategoryInfo.IdCategory}";
+
+    [Parameter]
+    public Func<Category, string> CategoryHref { get; set; } =
+        c => $"/category/{c.CategoryInfo.IdCategory}";
+
+    private IEnumerable<Category> RootCategories =>
+        Categories
+            .Where(c => c.CategoryInfo.LevelDepth == 2)
+            .OrderBy(c => c.CategoryInfo.IdCategory);
+
+    protected override void OnParametersSet()
+    {
+        // Initialize state outside the rendering process.
+        foreach (var category in Categories)
+        {
+            CatExpanded.TryAdd(category, false);
+        }
+    }
+
+    private RenderFragment RenderCategory(Category category) => builder =>
+    {
+        var hasChildren =
+            CatDictionary.TryGetValue(category, out var children) &&
+            children.Count > 0;
+
+        if (hasChildren)
+        {
+            builder.OpenComponent<MudNavGroup>(0);
+            builder.SetKey(category.CategoryInfo.IdCategory);
+
+            builder.AddAttribute(1, nameof(MudNavGroup.Title),
+                CategoryName(category));
+
+            builder.AddAttribute(2, nameof(MudNavGroup.Icon),
+                Icons.Material.Filled.Folder);
+
+            builder.AddAttribute(3, nameof(MudNavGroup.Expanded),
+                CatExpanded.GetValueOrDefault(category));
+
+            builder.AddAttribute(
+                4,
+                nameof(MudNavGroup.ExpandedChanged),
+                EventCallback.Factory.Create<bool>(
+                    this,
+                    expanded => CatExpanded[category] = expanded));
+
+            builder.AddAttribute(5, nameof(MudNavGroup.ChildContent),
+                (RenderFragment)(childBuilder =>
+                {
+                    foreach (var child in children!
+                                 .OrderBy(c => c.CategoryInfo.IdCategory))
+                    {
+                        childBuilder.AddContent(0, RenderCategory(child));
+                    }
+                }));
+
+            builder.CloseComponent();
+        }
+        else
+        {
+            builder.OpenComponent<MudNavLink>(0);
+            builder.SetKey(category.CategoryInfo.IdCategory);
+
+            builder.AddAttribute(1, nameof(MudNavLink.Href),
+                CategoryHref(category));
+
+            builder.AddAttribute(2, nameof(MudNavLink.Icon),
+                Icons.Material.Filled.Article);
+
+            builder.AddAttribute(3, nameof(MudNavLink.ChildContent),
+                (RenderFragment)(childBuilder =>
+                {
+                    childBuilder.AddContent(0, CategoryName(category));
+                }));
+
+            builder.CloseComponent();
+        }
+    };
+}

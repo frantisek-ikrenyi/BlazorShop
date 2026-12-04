@@ -1,0 +1,754 @@
+﻿@page "/product-tabs/edit"
+@page "/product-tabs/edit/{Id}"
+
+@using System.ComponentModel.DataAnnotations
+@using Blazor.Shop.Model.LogicalEntities
+@using Microsoft.AspNetCore.Components
+@using MudBlazor
+@using Blazor.Shop.Services.Interfaces.Language
+@using Blazor.Shop.Services.Interfaces.Product
+@using Blazor.Shop.Model.Db.Models
+@using Blazor.Shop.Admin.Components.Products
+
+@inject IProductTabService ProductTabService
+@inject ILanguageService LanguageService
+@inject NavigationManager Navigation
+@inject ISnackbar Snackbar
+
+<PageTitle>@PageTitleText</PageTitle>
+
+<MudContainer MaxWidth="MaxWidth.Large" Class="mt-6 mb-8">
+
+    <MudPaper Class="pa-6" Elevation="2">
+
+        <MudStack Row="true"
+                  AlignItems="AlignItems.Center"
+                  Justify="Justify.SpaceBetween"
+                  Class="mb-5">
+
+            <div>
+                <MudText Typo="Typo.h4">@PageTitleText</MudText>
+
+                <MudText Typo="Typo.body2" Color="Color.Secondary">
+                    Configure a tab displayed on the product detail page.
+                </MudText>
+            </div>
+
+            <MudIconButton Icon="@Icons.Material.Filled.Close"
+                           OnClick="Cancel"
+                           Disabled="_saving" />
+        </MudStack>
+
+        @if (_loading)
+        {
+            <MudStack AlignItems="AlignItems.Center" Class="pa-10">
+
+                <MudProgressCircular Color="Color.Primary"
+                                     Indeterminate="true"
+                                     Size="Size.Large" />
+
+                <MudText Typo="Typo.body1">
+                    Loading product tab...
+                </MudText>
+
+            </MudStack>
+        }
+        else if (!string.IsNullOrWhiteSpace(_loadError))
+        {
+            <MudAlert Severity="Severity.Error">
+                @_loadError
+            </MudAlert>
+        }
+        else
+        {
+            <EditForm EditContext="_editContext"
+                      OnValidSubmit="SaveAsync">
+
+                <DataAnnotationsValidator />
+
+                <MudTabs Elevation="0"
+                         Rounded="true"
+                         ApplyEffectsToContainer="true"
+                         PanelClass="pa-4">
+
+                    <MudTabPanel Text="General"
+                                 Icon="@Icons.Material.Filled.Settings">
+
+                        <MudGrid Spacing="3">
+
+                            <MudItem xs="12" md="8">
+
+                                <MudTextField @bind-Value="_form.Name"
+                                              Label="Internal name"
+                                              Variant="Variant.Outlined"
+                                              Required="true"
+                                              RequiredError="The internal name is required."
+                                              For="@(() => _form.Name)"
+                                              Immediate="true" />
+
+                            </MudItem>
+
+                            <MudItem xs="12" md="4">
+
+                                <MudNumericField T="int"
+                                                 @bind-Value="_form.Position"
+                                                 Label="Position"
+                                                 Variant="Variant.Outlined"
+                                                 Min="0"
+                                                 For="@(() => _form.Position)"
+                                                 HelperText="Lower values are displayed first." />
+
+                            </MudItem>
+
+                            <MudItem xs="12">
+                                <MudDivider Class="my-2" />
+                            </MudItem>
+
+                            <MudItem xs="12">
+
+                                <MudText Typo="Typo.h6">
+                                    Tab assignment
+                                </MudText>
+
+                                <MudText Typo="Typo.body2"
+                                         Color="Color.Secondary"
+                                         Class="mb-3">
+                                    Assign the tab to a product, category, or both.
+                                </MudText>
+
+                            </MudItem>
+
+                            <MudItem xs="12" md="6">
+
+                                <MudNumericField T="long?"
+                                                 @bind-Value="_form.IdProduct"
+                                                 Label="Product ID"
+                                                 Variant="Variant.Outlined"
+                                                 Min="1"
+                                                 Clearable="true"
+                                                 HelperText="Display this tab for a specific product." />
+
+                            </MudItem>
+
+                            <MudItem xs="12" md="6">
+
+                                <MudNumericField T="long?"
+                                                 @bind-Value="_form.IdCategory"
+                                                 Label="Category ID"
+                                                 Variant="Variant.Outlined"
+                                                 Min="1"
+                                                 Clearable="true"
+                                                 HelperText="Display this tab for products in a category." />
+
+                            </MudItem>
+
+                            @if (_form.IdProduct is null &&
+                                 _form.IdCategory is null)
+                            {
+                                <MudItem xs="12">
+
+                                    <MudAlert Severity="Severity.Warning"
+                                              Dense="true">
+                                        No product or category is selected.
+                                        This may create a global product tab.
+                                    </MudAlert>
+
+                                </MudItem>
+                            }
+
+                            @if (!string.IsNullOrWhiteSpace(_form.Id))
+                            {
+                                <MudItem xs="12">
+
+                                    <MudTextField Value="@_form.Id"
+                                                  Label="Tab ID"
+                                                  Variant="Variant.Outlined"
+                                                  ReadOnly="true" />
+
+                                </MudItem>
+                            }
+
+                        </MudGrid>
+
+                    </MudTabPanel>
+
+                    <MudTabPanel Text="@($"Translations ({_form.Translations.Count})")"
+                                 Icon="@Icons.Material.Filled.Translate">
+
+                        <MudStack Row="true"
+                                  AlignItems="AlignItems.Center"
+                                  Justify="Justify.SpaceBetween"
+                                  Class="mb-4">
+
+                            <div>
+                                <MudText Typo="Typo.h6">
+                                    Language versions
+                                </MudText>
+
+                                <MudText Typo="Typo.body2"
+                                         Color="Color.Secondary">
+                                    Define the title and content displayed to customers.
+                                </MudText>
+                            </div>
+
+                            <MudButton Variant="Variant.Outlined"
+                                       Color="Color.Primary"
+                                       StartIcon="@Icons.Material.Filled.Add"
+                                       OnClick="AddTranslation">
+                                Add language
+                            </MudButton>
+
+                        </MudStack>
+
+                        @if (_form.Translations.Count == 0)
+                        {
+                            <MudAlert Severity="Severity.Info">
+                                No translations have been added.
+                            </MudAlert>
+                        }
+                        else
+                        {
+                            <MudExpansionPanels MultiExpansion="true">
+
+                                @foreach (var translation in _form.Translations)
+                                {
+                                    <MudExpansionPanel @key="translation.ClientId"
+                                                       Expanded="translation.Expanded">
+
+                                        <TitleContent>
+
+                                            <MudStack Row="true"
+                                                      AlignItems="AlignItems.Center"
+                                                      Spacing="2">
+
+                                                <MudIcon Icon="@Icons.Material.Filled.Language"
+                                                         Color="Color.Primary" />
+
+                                                <MudText Typo="Typo.subtitle1">
+                                                    @GetTranslationHeader(translation)
+                                                </MudText>
+
+                                            </MudStack>
+
+                                        </TitleContent>
+
+                                        <ChildContent>
+
+                                            <MudGrid Spacing="3">
+
+                                                <MudItem xs="12" md="4">
+                                                      <MudSelect T="long?"
+                                                               Value="@translation.LangId"
+                                                               ValueChanged="@(value => LanguageChanged(translation, value))"
+                                                               Label="Language"
+                                                               Variant="Variant.Outlined"
+                                                               Required="true"
+                                                               RequiredError="Select a language.">
+
+                                                        @foreach (var language in _languages)
+                                                        {
+                                                            <MudSelectItem T="long?"
+                                                                           Value="@((long?)language.Lang.IdLang)">
+                                                                @language.Lang.Name (@language.Lang.IsoCode)
+                                                            </MudSelectItem>
+                                                        }
+
+                                                    </MudSelect>
+
+                                                  
+                                                </MudItem>
+
+                                                <MudItem xs="12" md="8">
+
+                                                    <MudTextField @bind-Value="translation.Title"
+                                                                  Label="Tab title"
+                                                                  Variant="Variant.Outlined"
+                                                                  Required="true"
+                                                                  RequiredError="The title is required."
+                                                                  Immediate="true" />
+
+                                                </MudItem>
+
+                                                <MudItem xs="12">
+
+                                                    <MudTextField @bind-Value="translation.Text"
+                                                                  Label="Tab content"
+                                                                  Variant="Variant.Outlined"
+                                                                  Lines="12"
+                                                                  Immediate="true"
+                                                                  HelperText="HTML content can be entered if supported by the storefront." />
+
+                                                </MudItem>
+
+                                                <MudItem xs="12">
+
+                                                    <MudStack Row="true"
+                                                              Justify="Justify.FlexEnd">
+
+                                                        <MudButton Variant="Variant.Text"
+                                                                   Color="Color.Error"
+                                                                   StartIcon="@Icons.Material.Filled.Delete"
+                                                                   OnClick="@(() => RemoveTranslation(translation))">
+                                                            Remove translation
+                                                        </MudButton>
+
+                                                    </MudStack>
+
+                                                </MudItem>
+
+                                            </MudGrid>
+
+                                        </ChildContent>
+
+                                    </MudExpansionPanel>
+                                }
+
+                            </MudExpansionPanels>
+                        }
+
+                    </MudTabPanel>
+
+                    <MudTabPanel Text="Preview"
+                                 Icon="@Icons.Material.Filled.Visibility">
+
+                        @if (_form.Translations.Count == 0)
+                        {
+                            <MudAlert Severity="Severity.Info">
+                                Add a translation to preview the product tab.
+                            </MudAlert>
+                        }
+                        else
+                        {
+                            <MudSelect T="long?"
+                                       @bind-Value="_previewLanguageId"
+                                       Label="Preview language"
+                                       Variant="Variant.Outlined"
+                                       Class="mb-4"
+                                       Style="max-width:350px;">
+
+                                @foreach (var translation in
+                                    _form.Translations.Where(x => x.LangId.HasValue))
+                                {
+                                    <MudSelectItem T="long?"
+                                                   Value="@translation.LangId">
+                                        @GetLanguageName(translation.LangId)
+                                    </MudSelectItem>
+                                }
+
+                            </MudSelect>
+
+                            ProductTabTranslationForm? preview =
+                                GetPreviewTranslation();
+
+                            @if (preview is not null)
+                            {
+                                <MudPaper Outlined="true" Class="pa-5">
+
+                                    <MudText Typo="Typo.h5" Class="mb-3">
+                                        @preview.Title
+                                    </MudText>
+
+                                    <MudDivider Class="mb-4" />
+
+                                    <MudText Typo="Typo.body1">
+                                        @((MarkupString)(preview.Text ?? string.Empty))
+                                    </MudText>
+
+                                </MudPaper>
+                            }
+                        }
+
+                    </MudTabPanel>
+
+                </MudTabs>
+
+                @if (!string.IsNullOrWhiteSpace(_validationError))
+                {
+                    <MudAlert Severity="Severity.Error" Class="mt-4">
+                        @_validationError
+                    </MudAlert>
+                }
+
+                <MudDivider Class="my-5" />
+
+                <MudStack Row="true"
+                          Justify="Justify.FlexEnd"
+                          Spacing="2">
+
+                    <MudButton Variant="Variant.Text"
+                               OnClick="Cancel"
+                               Disabled="_saving">
+                        Cancel
+                    </MudButton>
+
+                    <MudButton ButtonType="ButtonType.Submit"
+                               Variant="Variant.Filled"
+                               Color="Color.Primary"
+                               StartIcon="@Icons.Material.Filled.Save"
+                               Disabled="_saving">
+
+                        @if (_saving)
+                        {
+                            <MudProgressCircular Indeterminate="true"
+                                                 Size="Size.Small"
+                                                 Class="mr-2" />
+                        }
+
+                        @(_isNew ? "Create tab" : "Save changes")
+
+                    </MudButton>
+
+                </MudStack>
+
+            </EditForm>
+        }
+
+    </MudPaper>
+
+</MudContainer>
+
+@code {
+    [Parameter]
+    public string? Id { get; set; }
+
+    private bool _loading = true;
+    private bool _saving;
+
+    private string? _loadError;
+    private string? _validationError;
+
+    private EditContext _editContext = default!;
+    private ProductTabForm _form = new();
+
+    private List<Language> _languages = [];
+    private long? _previewLanguageId;
+
+    private bool _isNew => string.IsNullOrWhiteSpace(Id);
+
+    private string PageTitleText =>
+        _isNew ? "Create product tab" : "Edit product tab";
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _loading = true;
+        _loadError = null;
+        _validationError = null;
+
+        try
+        {
+            _languages = (await LanguageService.GetLanguages())
+                .ToList();
+
+            if (_isNew)
+            {
+                _form = new ProductTabForm
+                {
+                    Position = 0
+                };
+
+                AddInitialTranslation();
+            }
+            else
+            {
+                ProductTab? productTab =
+                    await ProductTabService.GetByIdAsync(Id!);
+
+                if (productTab is null)
+                {
+                    _loadError =
+                        $"Product tab '{Id}' was not found.";
+
+                    return;
+                }
+
+                _form = MapToForm(productTab);
+            }
+
+            _editContext = new EditContext(_form);
+            _editContext.OnFieldChanged += OnFieldChanged;
+
+            _previewLanguageId = _form.Translations
+                .FirstOrDefault(x => x.LangId.HasValue)
+                ?.LangId;
+        }
+        catch (Exception ex)
+        {
+            _loadError =
+                $"The product tab could not be loaded: {ex.Message}";
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private void AddInitialTranslation()
+    {
+        Language? language = _languages.FirstOrDefault();
+
+        _form.Translations.Add(new ProductTabTranslationForm
+        {
+            LangId = language?.Lang.IdLang,
+            Expanded = true
+        });
+    }
+
+    private void AddTranslation()
+    {
+        HashSet<long> usedLanguageIds = _form.Translations
+            .Where(x => x.LangId.HasValue)
+            .Select(x => x.LangId!.Value)
+            .ToHashSet();
+
+        Language? availableLanguage = _languages
+            .FirstOrDefault(x => !usedLanguageIds.Contains(x.Lang.IdLang));
+
+        if (availableLanguage is null && _languages.Count > 0)
+        {
+            Snackbar.Add(
+                "All available languages have already been added.",
+                Severity.Info);
+
+            return;
+        }
+
+        var translation = new ProductTabTranslationForm
+        {
+            LangId = availableLanguage?.Lang.IdLang,
+            Expanded = true
+        };
+
+        _form.Translations.Add(translation);
+
+        _previewLanguageId ??= translation.LangId;
+
+        MarkAsModified();
+    }
+
+    private void RemoveTranslation(
+        ProductTabTranslationForm translation)
+    {
+        _form.Translations.Remove(translation);
+
+        if (_previewLanguageId == translation.LangId)
+        {
+            _previewLanguageId = _form.Translations
+                .FirstOrDefault(x => x.LangId.HasValue)
+                ?.LangId;
+        }
+
+        MarkAsModified();
+    }
+
+    private void LanguageChanged(
+        ProductTabTranslationForm translation,
+        long? languageId)
+    {
+        translation.LangId = languageId;
+
+        _previewLanguageId ??= languageId;
+
+        MarkAsModified();
+    }
+
+    private async Task SaveAsync()
+    {
+        _validationError = null;
+
+        if (!ValidateTranslations())
+            return;
+
+        _saving = true;
+
+        try
+        {
+            ProductTab model = MapToEntity();
+
+            if (_isNew)
+            {
+                string createdId =
+                    await ProductTabService.CreateAsync(model);
+
+                Snackbar.Add(
+                    "Product tab was created successfully.",
+                    Severity.Success);
+
+                Navigation.NavigateTo(
+                    $"/product-tab-detail/{Uri.EscapeDataString(createdId)}");
+            }
+            else
+            {
+                await ProductTabService.UpdateAsync(model);
+
+                Snackbar.Add(
+                    "Product tab was saved successfully.",
+                    Severity.Success);
+
+                _editContext.MarkAsUnmodified();
+            }
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add(
+                $"The product tab could not be saved: {ex.Message}",
+                Severity.Error);
+        }
+        finally
+        {
+            _saving = false;
+        }
+    }
+
+    private bool ValidateTranslations()
+    {
+        if (_form.Translations.Count == 0)
+        {
+            _validationError =
+                "At least one language translation is required.";
+
+            return false;
+        }
+
+        if (_form.Translations.Any(x => !x.LangId.HasValue))
+        {
+            _validationError =
+                "A language must be selected for every translation.";
+
+            return false;
+        }
+
+        IGrouping<long, ProductTabTranslationForm>? duplicate =
+            _form.Translations
+                .Where(x => x.LangId.HasValue)
+                .GroupBy(x => x.LangId!.Value)
+                .FirstOrDefault(x => x.Count() > 1);
+
+        if (duplicate is not null)
+        {
+            _validationError =
+                $"The language '{GetLanguageName(duplicate.Key)}' " +
+                "is selected more than once.";
+
+            return false;
+        }
+
+        if (_form.Translations.Any(
+                x => string.IsNullOrWhiteSpace(x.Title)))
+        {
+            _validationError =
+                "A title is required for every translation.";
+
+            return false;
+        }
+
+        return true;
+    }
+
+    private ProductTab MapToEntity()
+    {
+        string tabId = string.IsNullOrWhiteSpace(_form.Id)
+            ? Guid.NewGuid().ToString()
+            : _form.Id;
+
+        return new ProductTab
+        {
+            productTab = new EShopProductTab
+            {
+                Id = tabId,
+                IdProduct = _form.IdProduct,
+                IdCategory = _form.IdCategory,
+                Name = _form.Name.Trim(),
+                Position = _form.Position
+            },
+
+            productTabLangs = _form.Translations
+                .Select(x => new EShopProductTabLang
+                {
+                    Id = string.IsNullOrWhiteSpace(x.Id)
+                        ? Guid.NewGuid().ToString()
+                        : x.Id,
+
+                    TabId = tabId,
+                    LangId = x.LangId!.Value,
+                    Title = x.Title.Trim(),
+                    Text = x.Text ?? string.Empty
+                })
+                .ToList()
+        };
+    }
+
+    private static ProductTabForm MapToForm(ProductTab source)
+    {
+        return new ProductTabForm
+        {
+            Id = source.productTab.Id,
+            IdProduct = source.productTab.IdProduct,
+            IdCategory = source.productTab.IdCategory,
+            Name = source.productTab.Name,
+            Position = source.productTab.Position,
+
+            Translations = source.productTabLangs?
+                .OrderBy(x => x.LangId)
+                .Select(x => new ProductTabTranslationForm
+                {
+                    Id = x.Id,
+                    LangId = x.LangId,
+                    Title = x.Title,
+                    Text = x.Text,
+                    Expanded = true
+                })
+                .ToList() ?? []
+        };
+    }
+
+    private ProductTabTranslationForm? GetPreviewTranslation()
+    {
+        return _form.Translations.FirstOrDefault(
+                   x => x.LangId == _previewLanguageId)
+               ?? _form.Translations.FirstOrDefault();
+    }
+
+    private string GetTranslationHeader(
+        ProductTabTranslationForm translation)
+    {
+        string languageName =
+            GetLanguageName(translation.LangId);
+
+        return string.IsNullOrWhiteSpace(translation.Title)
+            ? languageName
+            : $"{languageName} – {translation.Title}";
+    }
+
+    private string GetLanguageName(long? languageId)
+    {
+        if (!languageId.HasValue)
+            return "New translation";
+
+        Language? language = _languages.FirstOrDefault(
+            x => x.Lang.IdLang == (int) languageId.Value);
+
+        return language is null
+            ? $"Language {languageId}"
+            : $"{language.Lang.Name} ({language.Lang.IsoCode})";
+    }
+
+    private void OnFieldChanged(
+        object? sender,
+        FieldChangedEventArgs args)
+    {
+        _validationError = null;
+    }
+
+    private void MarkAsModified()
+    {
+        _editContext.NotifyFieldChanged(
+            new FieldIdentifier(
+                _form,
+                nameof(_form.Translations)));
+    }
+
+    private void Cancel()
+    {
+        Navigation.NavigateTo("/product-tabs");
+    }
+}

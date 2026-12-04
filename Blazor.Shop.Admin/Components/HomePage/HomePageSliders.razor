@@ -1,0 +1,258 @@
+﻿@page "/homepagesliders"
+
+@using Blazor.Shop.Model.Db.Models
+@using Blazor.Shop.Model.LogicalEntities
+@using Blazor.Shop.Services.Interfaces.HomePageSlider
+@using Blazor.Shop.Services.Interfaces.Shop;
+
+@inject IHomePageSliderService SliderService
+@inject IShopService ShopService
+@inject NavigationManager NavigationManager
+@inject ISnackbar Snackbar
+
+<PageTitle>Home page sliders</PageTitle>
+
+<MudContainer MaxWidth="MaxWidth.ExtraLarge"
+              Class="mt-6">
+
+    <MudText Typo="Typo.h4"
+             Class="mb-4">
+        Home page sliders
+    </MudText>
+
+    <MudPaper Class="pa-4 mb-4"
+              Elevation="1">
+
+        <MudGrid AlignItems="AlignItems.Center">
+
+            <MudItem xs="12" sm="8" md="5">
+
+                <MudSelect T="int?"
+                           Label="Shop"
+                           Value="_selectedShopId"
+                           ValueChanged="OnShopChangedAsync"
+                           Variant="Variant.Outlined"
+                           Clearable="true"
+                           Disabled="_loadingShops"
+                           AnchorOrigin="Origin.BottomCenter">
+
+                    @foreach (var shop in _shops)
+                    {
+                        <MudSelectItem T="int?"
+                                       Value="@((int?)shop.ShopInfo.IdShop)">
+                            @shop.ShopInfo.Name
+                        </MudSelectItem>
+                    }
+
+                </MudSelect>
+
+            </MudItem>
+
+            <MudItem xs="12" sm="4" md="7">
+
+                @if (_loadingSliders)
+                {
+                    <MudProgressCircular Indeterminate="true"
+                                         Size="Size.Small"
+                                         Color="Color.Primary"
+                                         Class="ml-2" />
+                }
+
+            </MudItem>
+
+        </MudGrid>
+
+    </MudPaper>
+
+    @if (_loadingShops)
+    {
+        <MudPaper Class="pa-8 d-flex justify-center"
+                  Elevation="1">
+
+            <MudProgressCircular Indeterminate="true"
+                                 Color="Color.Primary" />
+
+        </MudPaper>
+    }
+    else if (_selectedShopId is null)
+    {
+        <MudAlert Severity="Severity.Info"
+                  Variant="Variant.Outlined">
+            Select a shop to display its home page sliders.
+        </MudAlert>
+    }
+    else
+    {
+        <MudButton OnClick="AddSlider">Add Slider</MudButton>
+        <MudTable T="HomePageSlider"
+                  Items="_sliders"
+                  Hover="true"
+                  Striped="true"
+                  Dense="false"
+                  Loading="_loadingSliders"
+                  Elevation="1">
+
+            <HeaderContent>
+                <MudTh>ID</MudTh>
+                <MudTh>Hook</MudTh>
+                <MudTh>Active</MudTh>
+                <MudTh>Lazy loading</MudTh>
+                <MudTh>Images</MudTh>
+                <MudTh Style="width: 100px;"></MudTh>
+            </HeaderContent>
+
+            <RowTemplate>
+
+                <MudTd DataLabel="ID">
+                    @context.Slider.Id
+                </MudTd>
+
+                <MudTd DataLabel="Hook">
+                    @context.Slider.Hook
+                </MudTd>
+
+                <MudTd DataLabel="Active">
+                    <MudIcon Icon="@(context.Slider.Active
+                                                          ? Icons.Material.Filled.CheckCircle
+                                                      : Icons.Material.Filled.Cancel)"
+                             Color="@(context.Slider.Active
+                                                           ? Color.Success
+                                                           : Color.Default)" />
+                </MudTd>
+
+                <MudTd DataLabel="Lazy loading">
+                    <MudIcon Icon="@(context.Slider.LazyLoad
+                                                          ? Icons.Material.Filled.Check
+                                                      : Icons.Material.Filled.Close)"
+                             Color="@(context.Slider.LazyLoad
+                                                           ? Color.Success
+                                                           : Color.Default)" />
+                </MudTd>
+
+                <MudTd DataLabel="Images">
+                    @(context.Images?.Count ?? 0)
+                </MudTd>
+
+                <MudTd DataLabel="Actions">
+                    <MudIconButton Icon="@Icons.Material.Filled.Edit"
+                                   Color="Color.Primary"
+                                   Size="Size.Small"
+                                   Title="Edit slider"
+                                   OnClick="@(() => EditSlider(context.Slider.Id))" />
+                </MudTd>
+
+            </RowTemplate>
+
+            <NoRecordsContent>
+                <MudText Class="pa-4">
+                    No home page sliders are defined for the selected shop.
+                </MudText>
+            </NoRecordsContent>
+
+            <LoadingContent>
+                <MudText Class="pa-4">
+                    Loading sliders...
+                </MudText>
+            </LoadingContent>
+
+            <PagerContent>
+                <MudTablePager PageSizeOptions="@(new[] { 10, 25, 50 })" />
+            </PagerContent>
+
+        </MudTable>
+    }
+
+</MudContainer>
+
+@code {
+    private IEnumerable<Shop> _shops = [];
+    private IEnumerable<HomePageSlider> _sliders = [];
+
+    private int? _selectedShopId;
+
+    private bool _loadingShops;
+    private bool _loadingSliders;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadShopsAsync();
+    }
+
+    private async Task LoadShopsAsync()
+    {
+        _loadingShops = true;
+
+        try
+        {
+            _shops = await ShopService.GetShops();
+
+            if (_shops.Count() > 0)
+            {
+                _selectedShopId = _shops.First().ShopInfo.IdShop;
+                await LoadSlidersAsync(_selectedShopId.Value);
+            }
+        }
+        catch (Exception exception)
+        {
+            Snackbar.Add(
+                $"Could not load shops: {exception.Message}",
+                Severity.Error);
+        }
+        finally
+        {
+            _loadingShops = false;
+        }
+    }
+
+    private async Task OnShopChangedAsync(int? shopId)
+    {
+        _selectedShopId = shopId;
+        _sliders = [];
+
+        if (shopId.HasValue)
+        {
+            await LoadSlidersAsync(shopId.Value);
+        }
+    }
+
+    private async Task LoadSlidersAsync(int shopId)
+    {
+        _loadingSliders = true;
+
+        try
+        {
+            _sliders = await SliderService.GetByShopIdAsync(shopId);
+        }
+        catch (Exception exception)
+        {
+            _sliders = [];
+
+            Snackbar.Add(
+                $"Could not load home page sliders: {exception.Message}",
+                Severity.Error);
+        }
+        finally
+        {
+            _loadingSliders = false;
+        }
+    }
+
+    private async Task AddSlider()
+    {
+        HomePageSlider slider = new();
+        slider.Slider = new();
+        slider.Slider.LazyLoad = false;
+        slider.Slider.Active = true;
+        slider.Slider.Hook = "Home";
+        slider.Shop = new();
+        slider.Shop.IdShop = _selectedShopId.Value;
+        slider.Images = new List<HomePageSliderImage>();
+        await SliderService.InsertAsync(slider);
+    }
+
+    private void EditSlider(int sliderId)
+    {
+        NavigationManager.NavigateTo(
+            $"/home-page-sliders/{sliderId}");
+    }
+}

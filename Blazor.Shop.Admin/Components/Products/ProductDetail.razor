@@ -1,0 +1,875 @@
+﻿@page "/product_detail/new"
+@page "/product_detail/{Id:long}"
+
+@using Blazor.Shop.Admin.Data
+@using Blazor.Shop.Model.LogicalEntities
+@using Blazor.Shop.Services.Interfaces.Category
+@using Blazor.Shop.Services.Interfaces.Language
+@using Blazor.Shop.Services.Interfaces.Shop
+@using Blazor.Shop.Services.Interfaces.Product
+@using Blazor.Shop.Model.Db.Models
+@using Blazor.Shop.Services.Interfaces.Tax
+@using Blazor.Shop.Services.Interfaces.Manufacturer
+@using Blazor.Shop.Services.Interfaces.Supplier
+
+@inject IProductService ProductService
+@inject IProductTabService ProductTabService
+@inject NavigationManager Nav
+@inject ISnackbar Snackbar
+@inject ICategoryService CategoryService
+@inject ITaxService TaxService
+@inject IShopService ShopService 
+@inject IManufacturerService ManufacturerService
+@inject ISupplierService SupplierService
+
+<MudPaper MaxWidth="1024px" Width="1024px" Class="std_width">
+    <MudStack Spacing="2">
+        <MudText Typo="Typo.h5">@(_isNew ? "Create Product" : $"Edit Product #{Id}")</MudText>
+        <EditForm Model="@Aggregate" Context="parentContext" OnValidSubmit="Save">
+            <DataAnnotationsValidator />
+            <ValidationSummary />
+
+            <MudTabs Rounded="true" Elevation="0">
+                <!-- Core EshopProduct -->
+                <MudTabPanel Text="General">
+                    <MudGrid Class="mt-2">
+                        <MudItem xs="12" md="6">
+                            <MudText Typo="Typo.subtitle2">Pricing & Stock</MudText>
+                            <MudNumericField T="decimal" @ReadOnly="true" @bind-Value="_retailPrice" Label="Retail Price" Min="0" />
+                            <MudNumericField T="decimal"
+                            Value="_price"
+                            ValueChanged="OnPriceChanged"
+                            Label="Price"
+                            Min="0" />
+                            <MudNumericField T="decimal" @bind-Value="Aggregate.EshopProduct.WholesalePrice" Label="Wholesale Price" Min="0" />
+                            <MudNumericField T="int" @bind-Value="Aggregate.EshopProduct.Quantity" Label="Quantity" Min="0" />
+                            <MudNumericField T="long" @bind-Value="Aggregate.EshopProduct.MinimalQuantity" Label="Minimal Qty" Min="1" />
+                            <MudNumericField T="int?" @bind-Value="Aggregate.EshopProduct.LowStockThreshold" Label="Low Stock Threshold" Min="0" />
+                            <MudSwitch T="bool" @bind-Value="_lowStockAlert" Label="Low stock alert" />
+                            <MudNumericField T="decimal" @bind-Value="Aggregate.EshopProduct.AdditionalShippingCost" Label="Extra Shipping" Min="0" />
+                            <MudSwitch T="bool" @bind-Value="_onSale" Label="On sale" />
+                        </MudItem>
+
+                        <MudItem xs="12" md="6">
+                            <MudText Typo="Typo.subtitle2">Visibility & Flags</MudText>
+                            <MudSwitch T="bool" @bind-Value="_active" Label="Active" />
+                            <MudSwitch T="bool" @bind-Value="_availableForOrder" Label="Available for order" />
+                            <MudDatePicker @bind-Date="_availableDate" Label="Available date" />
+
+                            <MudSelect T="string" @bind-Value="Aggregate.EshopProduct.Condition" Label="Condition">
+                                <MudSelectItem Value="@_new">new</MudSelectItem>
+                                <MudSelectItem Value="@_used">used</MudSelectItem>
+                                <MudSelectItem Value="@_refurbished">refurbished</MudSelectItem>
+                            </MudSelect>
+                            <MudSwitch T="bool" @bind-Value="_showCondition" Label="Show condition" />
+                            <MudSwitch T="bool" @bind-Value="_showPrice" Label="Show price" />
+                            <MudSwitch T="bool" @bind-Value="_indexed" Label="Indexed" />
+                            <MudSelect @bind-Value="Aggregate.EshopProduct.Visibility" Label="Visibility">
+                                <MudSelectItem Value="@_both">both</MudSelectItem>
+                                <MudSelectItem Value="@_catalog">catalog</MudSelectItem>
+                                <MudSelectItem Value="@_search">search</MudSelectItem>
+                                <MudSelectItem Value="@_none">none</MudSelectItem>
+                            </MudSelect>
+                            <MudTextField @bind-Value="Aggregate.EshopProduct.RedirectType" Label="Redirect type" />
+                            <MudNumericField T="long" @bind-Value="Aggregate.EshopProduct.IdTypeRedirected" Label="Redirected Id" Min="0" />
+                        </MudItem>
+
+                        <MudItem xs="12" md="6">
+                            <MudText Typo="Typo.subtitle2">Identifiers</MudText>
+                            <MudTextField @bind-Value="Aggregate.EshopProduct.Reference" Label="Reference" />
+                            <MudTextField @bind-Value="Aggregate.EshopProduct.SupplierReference" Label="Supplier reference" />
+                            <MudTextField @bind-Value="Aggregate.EshopProduct.Ean13" Label="EAN13" />
+                            <MudTextField @bind-Value="Aggregate.EshopProduct.Isbn" Label="ISBN" />
+                            <MudTextField @bind-Value="Aggregate.EshopProduct.Upc" Label="UPC" />
+                            <MudTextField @bind-Value="Aggregate.EshopProduct.Mpn" Label="MPN" />
+                        </MudItem>
+
+                        <MudItem xs="12" md="6">
+                            <MudText Typo="Typo.subtitle2">Shipping & Size</MudText>
+                            <MudTextField @bind-Value="Aggregate.EshopProduct.Location" Label="Bin/Location" />
+                            <MudNumericField T="decimal" @bind-Value="Aggregate.EshopProduct.Width" Label="Width" Min="0" />
+                            <MudNumericField T="decimal" @bind-Value="Aggregate.EshopProduct.Height" Label="Height" Min="0" />
+                            <MudNumericField T="decimal" @bind-Value="Aggregate.EshopProduct.Depth" Label="Depth" Min="0" />
+                            <MudNumericField T="decimal" @bind-Value="Aggregate.EshopProduct.Weight" Label="Weight" Min="0" />
+                            <MudSwitch T="bool" @bind-Value="_onlineOnly" Label="Online only" />
+                        </MudItem>
+
+                        <MudItem xs="12" md="6">
+                            <MudText Typo="Typo.subtitle2">Catalog Links</MudText>
+                            <MudNumericField T="long?" @bind-Value="Aggregate.EshopProduct.IdCategoryDefault" ReadOnly="true" Label="Default Category" Min="0" />
+                            <MudSelect @ref=CategorySelect T="long" Value="_selectedCategory" ValueChanged="ChangeCategory" Label="Default Category Name">
+                                @foreach (var Category in allCategories)
+                                {
+                                    <MudSelectItem Value="@Category.CategoryInfo.IdCategory">@Category.CategoryLangs.First(t=>t.IdCategory == Category.CategoryInfo.IdCategory).Name</MudSelectItem>
+                                }
+                            </MudSelect>
+                            <MudNumericField T="long" Value="Aggregate.EshopProduct.IdTaxRulesGroup" Label="Tax Rules Group" ReadOnly="true" Min="1"/>
+                            <MudSelect @ref=TaxSelect T="int" Value="_selectedTaxRule" ValueChanged="ChangeTaxRuleGroup" Label="Tax Rule Group Name">
+                                @foreach (var tax in taxRuleGroups)
+                                {
+                                    <MudSelectItem Value="@tax.Group.IdTaxRulesGroup">@tax.Group.Name</MudSelectItem>
+                                }
+                            </MudSelect>
+                            <MudNumericField T="long" Value="Aggregate.EshopProduct.IdShopDefault" Label="Default Shop" ReadOnly="true" Min="1" />
+                            <MudSelect @ref=ShopSelect T="int" Value="_shopSelected" ValueChanged="ShopChanged" Label="Default Shop">
+                                @foreach(var shop in allShops)
+                                {
+                                    <MudSelectItem Value="@shop.ShopInfo.IdShop">@shop.ShopInfo.Name</MudSelectItem>
+                                }
+                            </MudSelect>
+                            <MudNumericField T="long?" @bind-Value="Aggregate.EshopProduct.IdSupplier" Label="Supplier Id" Min="0" />
+                            <MudSelect @ref=SupplierSelect T="int" Value="_supplierSelected" ValueChanged="SupplierChanged" Label="Default Supplier">
+                                @foreach (var sup in allSuppliers)
+                                {
+                                    <MudSelectItem Value="@Int32.Parse(sup.SupplierInfo.IdSupplier.ToString())">@sup.SupplierInfo.Name</MudSelectItem>
+                                }
+                            </MudSelect>
+
+                            <MudNumericField T="long?" @bind-Value="Aggregate.EshopProduct.IdManufacturer" Label="Manufacturer Id" Min="0" />
+                            <MudSelect @ref=ManufacturerSelect T="int" Value="_manufacturerSelected" ValueChanged="ManufacturerChanged" Label="Default Manufacturer">
+                                @foreach (var man in allManufacturers)
+                                {
+                                    <MudSelectItem Value="@Int32.Parse(man.ManufacturerInfo.IdManufacturer.ToString())">@man.ManufacturerInfo.Name</MudSelectItem>
+                                }
+                            </MudSelect>
+                        </MudItem>
+                    </MudGrid>
+                </MudTabPanel>
+
+                <!-- Languages -->
+                <!-- In ProductDetail.razor -->
+
+                <MudTabPanel Text="Languages">
+                    <MudStack Spacing="2">
+                        <MudButton Variant="Variant.Outlined"
+                        OnClick="@(() => Nav.NavigateTo($"/products/{Aggregate.EshopProduct.IdProduct}/langs/new?shopId={Aggregate.EshopProduct.IdShopDefault}"))">
+                            Add language
+                        </MudButton>
+
+                        <MudTable Items="Aggregate.eshopProductLangs" Dense="true" Hover="true" Bordered="true">
+                            <HeaderContent>
+                                <MudTh>Lang</MudTh>
+                                <MudTh>Shop</MudTh>
+                                <MudTh>Name</MudTh>
+                                <MudTh>Slug</MudTh>
+                                <MudTh></MudTh>
+                            </HeaderContent>
+                            <RowTemplate>
+                                <MudTd>@context.IdLang</MudTd>
+                                <MudTd>@context.IdShop</MudTd>
+                                <MudTd>@context.Name</MudTd>
+                                <MudTd>@context.LinkRewrite</MudTd>
+                                <MudTd>
+                                    <MudButton Size="Size.Small"
+                                    OnClick="@(() => EditLang(context))">Edit</MudButton>
+                                    <MudIconButton Class="ml-2" Icon="@Icons.Material.Filled.Delete" Color="Color.Error"
+                                    OnClick="@(() => DeleteLang(context))" />
+                                </MudTd>
+                            </RowTemplate>
+                        </MudTable>
+                    </MudStack>
+                </MudTabPanel>
+
+                <!-- Per-Shop -->
+                <MudTabPanel Text="Shops">
+                    <MudStack Spacing="2">
+                        <MudButton Variant="Variant.Outlined" OnClick="AddShop">Add shop row</MudButton>
+                        <MudTable Items="Aggregate.eshopProductShops" Dense="true" Hover="true" Bordered="true">
+                            <HeaderContent>
+                                <MudTh>Shop</MudTh>
+                                <MudTh>Price</MudTh>
+                                <MudTh>Active</MudTh>
+                                <MudTh>OnSale</MudTh>
+                                <MudTh>Visibility</MudTh>
+                                <MudTh>Tax Group</MudTh>
+                                <MudTh>Updated</MudTh>
+                                <MudTh></MudTh>
+                            </HeaderContent>
+                            <RowTemplate>
+                                <MudTd><MudNumericField T="long" @bind-Value="context.IdShop" Min="1" /></MudTd>
+                                <MudTd><MudNumericField T="decimal" @bind-Value="context.Price" Min="0" /></MudTd>
+                                <MudTd><MudSwitch T="byte" @bind-Value="context.Active" /></MudTd>
+                                <MudTd><MudSwitch T="byte" @bind-Value="context.OnSale" /></MudTd>
+                                <MudTd>
+                                    <MudTextField @bind-Value="context.Visibility" />
+                                </MudTd>
+                                <MudTd><MudNumericField T="long" @bind-Value="context.IdTaxRulesGroup" Min="0" /></MudTd>
+                                <MudTd>@context.DateUpd.ToString("u")</MudTd>
+                                <MudTd>
+                                    <MudIconButton Icon="@Icons.Material.Filled.Delete" Color="Color.Error" OnClick="@(() => RemoveShop(context))" />
+                                </MudTd>
+                            </RowTemplate>
+                        </MudTable>
+                    </MudStack>
+                </MudTabPanel>
+
+                <!-- Suppliers -->
+                <MudTabPanel Text="Suppliers">
+                    <MudStack Spacing="2">
+                        <MudButton Variant="Variant.Outlined" OnClick="AddSupplier">Add supplier</MudButton>
+                        <MudTable Items="Aggregate.eshopProductSuppliers" Dense="true" Hover="true" Bordered="true">
+                            <HeaderContent>
+                                <MudTh>Supplier</MudTh><MudTh>Ref</MudTh><MudTh>Price (TE)</MudTh><MudTh>Currency</MudTh><MudTh>Attr Id</MudTh><MudTh></MudTh>
+                            </HeaderContent>
+                            <RowTemplate>
+                                <MudTd><MudNumericField T="long" @bind-Value="context.IdSupplier" Min="1" /></MudTd>
+                                <MudTd><MudTextField @bind-Value="context.ProductSupplierReference" /></MudTd>
+                                <MudTd><MudNumericField T="decimal" @bind-Value="context.ProductSupplierPriceTe" Min="0" /></MudTd>
+                                <MudTd><MudNumericField T="long" @bind-Value="context.IdCurrency" Min="0" /></MudTd>
+                                <MudTd><MudNumericField T="long" @bind-Value="context.IdProductAttribute" Min="0" /></MudTd>
+                                <MudTd><MudIconButton Icon="@Icons.Material.Filled.Delete" Color="Color.Error" OnClick="@(() => RemoveSupplier(context))" /></MudTd>
+                            </RowTemplate>
+                        </MudTable>
+                    </MudStack>
+                </MudTabPanel>
+
+                <!-- Tags -->
+                <MudTabPanel Text="Tags">
+                    <MudStack Spacing="2">
+                        <MudButton Variant="Variant.Outlined" OnClick="AddTag">Add tag</MudButton>
+                        <MudTable Items="Aggregate.eshopProductTags" Dense="true" Hover="true" Bordered="true">
+                            <HeaderContent>
+                                <MudTh>TagId</MudTh><MudTh>LangId</MudTh><MudTh></MudTh>
+                            </HeaderContent>
+                            <RowTemplate>
+                                <MudTd><MudNumericField T="long" @bind-Value="context.IdTag" Min="1" /></MudTd>
+                                <MudTd><MudNumericField T="long" @bind-Value="context.IdLang" Min="1" /></MudTd>
+                                <MudTd><MudIconButton Icon="@Icons.Material.Filled.Delete" Color="Color.Error" OnClick="@(() => RemoveTag(context))" /></MudTd>
+                            </RowTemplate>
+                        </MudTable>
+                    </MudStack>
+                </MudTabPanel>
+
+                <!-- Downloads -->
+                <MudTabPanel Text="Downloads">
+                    <MudStack Spacing="2">
+                        <MudButton Variant="Variant.Outlined" OnClick="AddDownload">Add download</MudButton>
+                        <MudTable Items="Aggregate.eshopProductDownload" Dense="true" Hover="true" Bordered="true">
+                            <HeaderContent>
+                                <MudTh>Display</MudTh><MudTh>Filename</MudTh><MudTh>Active</MudTh><MudTh>Shareable</MudTh><MudTh>Expire</MudTh><MudTh>Days</MudTh><MudTh>Max DL</MudTh><MudTh></MudTh>
+                            </HeaderContent>
+                            <RowTemplate>
+                                <MudTd><MudTextField @bind-Value="context.DisplayFilename" /></MudTd>
+                                <MudTd><MudTextField @bind-Value="context.Filename" /></MudTd>
+                                <MudTd><MudSwitch T="byte" @bind-Value="context.Active" /></MudTd>
+                                <MudTd><MudSwitch T="byte" @bind-Value="context.IsShareable" /></MudTd>
+                                <MudTd><MudDatePicker @bind-Date="context.DateExpiration" /></MudTd>
+                                <MudTd><MudNumericField T="long?" @bind-Value="context.NbDaysAccessible" Min="0" /></MudTd>
+                                <MudTd><MudNumericField T="long?" @bind-Value="context.NbDownloadable" Min="0" /></MudTd>
+                                <MudTd><MudIconButton Icon="@Icons.Material.Filled.Delete" Color="Color.Error" OnClick="@(() => RemoveDownload(context))" /></MudTd>
+                            </RowTemplate>
+                        </MudTable>
+                    </MudStack>
+                </MudTabPanel>
+
+                <!-- Carriers -->
+                <MudTabPanel Text="Carriers">
+                    <MudStack Spacing="2">
+                        <MudButton Variant="Variant.Outlined" OnClick="AddCarrier">Add carrier</MudButton>
+                        <MudTable Items="Aggregate.eshopProductCarrier" Dense="true" Hover="true" Bordered="true">
+                            <HeaderContent>
+                                <MudTh>CarrierRef</MudTh><MudTh>Shop</MudTh><MudTh></MudTh>
+                            </HeaderContent>
+                            <RowTemplate>
+                                <MudTd><MudNumericField T="long" @bind-Value="context.IdCarrierReference" Min="1" /></MudTd>
+                                <MudTd><MudNumericField T="long" @bind-Value="context.IdShop" Min="1" /></MudTd>
+                                <MudTd><MudIconButton Icon="@Icons.Material.Filled.Delete" Color="Color.Error" OnClick="@(() => RemoveCarrier(context))" /></MudTd>
+                            </RowTemplate>
+                        </MudTable>
+                    </MudStack>
+                </MudTabPanel>
+
+                <!-- Country Taxes -->
+                <MudTabPanel Text="Country Taxes">
+                    <MudStack Spacing="2">
+                        <MudButton Variant="Variant.Outlined" OnClick="AddCountryTax">Add mapping</MudButton>
+                        <MudTable Items="Aggregate.eshopProductCountryTax" Dense="true" Hover="true" Bordered="true">
+                            <HeaderContent>
+                                <MudTh>Country</MudTh><MudTh>Tax</MudTh><MudTh></MudTh>
+                            </HeaderContent>
+                            <RowTemplate>
+                                <MudTd><MudNumericField T="int" @bind-Value="context.IdCountry" Min="1" /></MudTd>
+                                <MudTd><MudNumericField T="int" @bind-Value="context.IdTax" Min="1" /></MudTd>
+                                <MudTd><MudIconButton Icon="@Icons.Material.Filled.Delete" Color="Color.Error" OnClick="@(() => RemoveCountryTax(context))" /></MudTd>
+                            </RowTemplate>
+                        </MudTable>
+                    </MudStack>
+                </MudTabPanel>
+
+                <!-- Group Reductions -->
+                <MudTabPanel Text="Group Reductions">
+                    <MudStack Spacing="2">
+                        <MudButton Variant="Variant.Outlined" OnClick="AddReduction">Add reduction</MudButton>
+                        <MudTable Items="Aggregate.eshopProductGroupReductionCache" Dense="true" Hover="true" Bordered="true">
+                            <HeaderContent>
+                                <MudTh>Group</MudTh><MudTh>Reduction</MudTh><MudTh></MudTh>
+                            </HeaderContent>
+                            <RowTemplate>
+                                <MudTd><MudNumericField T="long" @bind-Value="context.IdGroup" Min="1" /></MudTd>
+                                <MudTd><MudNumericField T="decimal" @bind-Value="context.Reduction" Min="0" Max="1" Step="0.01m" /></MudTd>
+                                <MudTd><MudIconButton Icon="@Icons.Material.Filled.Delete" Color="Color.Error" OnClick="@(() => RemoveReduction(context))" /></MudTd>
+                            </RowTemplate>
+                        </MudTable>
+                    </MudStack>
+                </MudTabPanel>
+
+                <!-- Attachments -->
+                <MudTabPanel Text="Attachments">
+                    <MudStack Spacing="2">
+                        <MudButton Variant="Variant.Outlined" OnClick="AddAttachment">Add attachment</MudButton>
+                        <MudTable Items="Aggregate.eshopProductAttachments" Dense="true" Hover="true" Bordered="true">
+                            <HeaderContent><MudTh>AttachmentId</MudTh><MudTh></MudTh></HeaderContent>
+                            <RowTemplate>
+                                <MudTd><MudNumericField T="long" @bind-Value="context.IdAttachment" Min="1" /></MudTd>
+                                <MudTd><MudIconButton Icon="@Icons.Material.Filled.Delete" Color="Color.Error" OnClick="@(() => RemoveAttachment(context))" /></MudTd>
+                            </RowTemplate>
+                        </MudTable>
+                    </MudStack>
+                </MudTabPanel>
+
+                <!-- Sales (read-only typical) -->
+                <MudTabPanel Text="Sales">
+                    <MudTable Items="Aggregate.eshopProductSale" Dense="true" Hover="true" Bordered="true">
+                        <HeaderContent><MudTh>Quantity</MudTh><MudTh>Sale Nbr</MudTh><MudTh>Updated</MudTh></HeaderContent>
+                        <RowTemplate>
+                            <MudTd>@context.Quantity</MudTd>
+                            <MudTd>@context.SaleNbr</MudTd>
+                            <MudTd>@context.DateUpd</MudTd>
+                        </RowTemplate>
+                    </MudTable>
+                </MudTabPanel>
+
+                <!-- Images info -->
+                <MudTabPanel Text="Images Info">
+                    <MudStack Spacing="2">
+                        <MudButton Variant="Variant.Outlined" OnClick="AddImage">Add image</MudButton>
+                        <MudTable Items="Aggregate.eshopImages" Dense="true" Hover="true" Bordered="true">
+                            <HeaderContent>
+                                <MudTh>ImageId</MudTh><MudTh>Position</MudTh><MudTh>Cover</MudTh><MudTh>Path</MudTh><MudTh>Data (base64/path)</MudTh><MudTh>Remove</MudTh><MudTh></MudTh>
+                            </HeaderContent>
+                            <RowTemplate>
+                                <MudTd><MudNumericField T="long" @bind-Value="context.eshopImage.IdImage" Min="1" /></MudTd>
+                                <MudTd><MudNumericField T="int" @bind-Value="context.eshopImage.Position" Min="1" /></MudTd>
+                                <MudTd><MudNumericField T="byte?" @bind-Value="context.eshopImage.Cover" Min="0" /></MudTd>
+                                <MudTd><MudTextField @bind-Value="context.eshopEshopImage.Path" Lines="1"></MudTextField></MudTd>
+                                <MudTd><MudTextField @bind-Value="context.eshopEshopImage.Data" Lines="2" /></MudTd>
+                                <MudTd><MudIconButton Icon="@Icons.Material.Filled.Delete" Color="Color.Error" OnClick="@(() => RemoveImage(context))" /></MudTd>
+                                <MudTd><MudButton Variant="Variant.Filled"
+                                    Color="Color.Primary"
+                                    OnClick="@(() => LoadImageAsBase64(context))">Load image and convert to Base64</MudButton></MudTd> 
+                            </RowTemplate>
+                        </MudTable>
+                    </MudStack>
+                </MudTabPanel>
+
+                <!-- Product Tabs -->
+                <MudTabPanel Text="Product tabs">
+                    <MudStack Spacing="2">
+                        <MudButton Variant="Variant.Outlined" OnClick="AddProductTab">Add product tab</MudButton>
+                        <MudTable Items="Aggregate.productTabs" Dense="true" Hover="true" Bordered="true">
+                            <HeaderContent>
+                                <MudTh>Id</MudTh><MudTh>Position</MudTh><MudTh>Name</MudTh><MudTh>Remove</MudTh><MudTh></MudTh>
+                            </HeaderContent>
+                            <RowTemplate>
+                                <MudTd><MudTextField @bind-Value="context.productTab.Id" Lines="1" /></MudTd>
+                                <MudTd><MudNumericField T="int" @bind-Value="context.productTab.Position" Min="1" /></MudTd>
+                                <MudTd><MudTextField @bind-Value="context.productTab.Name" Lines="1"></MudTextField></MudTd>
+                                <MudTd><MudIconButton Icon="@Icons.Material.Filled.Delete" Color="Color.Error" OnClick="@(() => DeleteProductTab(context))" /></MudTd>
+                                <MudTd>
+                                    <MudButton Variant="Variant.Filled"
+                                               Color="Color.Primary"
+                                               OnClick="@(() => EditProductTab(context))">Edit</MudButton>
+                                </MudTd>
+                            </RowTemplate>
+                        </MudTable>
+                    </MudStack>
+                </MudTabPanel>
+            </MudTabs>
+
+            <MudStack Row="true" Spacing="2" Class="mt-4">
+                <MudButton Color="Color.Primary" Variant="Variant.Filled" ButtonType="ButtonType.Submit">Save</MudButton>
+                <MudButton Variant="Variant.Outlined" OnClick="@Back">Back</MudButton>
+                @if (!_isNew)
+                {
+                    <MudButton Color="Color.Error" Variant="Variant.Text" OnClick="Delete">Delete</MudButton>
+                }
+            </MudStack>
+        </EditForm>
+
+    </MudStack>
+</MudPaper>
+
+@code {
+    [Parameter] public long? Id { get; set; }
+    private bool _isNew => !Id.HasValue;
+    private Product Aggregate { get; set; } = new Product
+        {
+            EshopProduct = new EshopProduct
+            {
+                Active = 1,
+                AvailableForOrder = 1,
+                ShowPrice = 1,
+                ShowCondition = 0,
+                OnSale = 0,
+                OnlineOnly = 0,
+                Visibility = "both",
+                Condition = "new",
+                IdShopDefault = 1,
+                IdTaxRulesGroup = 0,
+                DateAdd = DateTime.UtcNow,
+                DateUpd = DateTime.UtcNow,
+                Location = "",
+                Width = 0,
+                Height = 0,
+                Depth = 0,
+                Weight = 0
+            },
+            eshopProductLangs = new() { new EshopProductLang { IdLang = 1, IdShop = 1, Name = "", LinkRewrite = "" } },
+            eshopProductAttachments = new(),
+            eshopProductTags = new(),
+            eshopProductCarrier = new(),
+            eshopProductCountryTax = new(),
+            eshopProductShops = new(),
+            eshopImages = new(),
+            eshopProductDownload = new(),
+            eshopProductGroupReductionCache = new(),
+            eshopProductSale = new(),
+            eshopProductSuppliers = new(),
+            eshopProductAttributes = new(),
+            productTabs = new()
+
+        };
+
+    private decimal _retailPrice { get; set; }
+
+    private decimal _price 
+    { 
+        get
+        {
+            return Aggregate.EshopProduct.Price;
+        }
+        set
+        {
+            Aggregate.EshopProduct.Price = value;
+        }
+    }
+
+    private MudSelect<long> CategorySelect;
+    private MudSelect<int> TaxSelect;
+    private MudSelect<int> ShopSelect;
+    private MudSelect<int> ManufacturerSelect;
+    private MudSelect<int> SupplierSelect;
+
+    private string _new = "new";
+    private string _used = "used";
+    private string _refurbished = "refurbished";
+
+    private string _both = "both";
+    private string _none = "none";
+    private string _search = "search";
+    private string _catalog = "catalog";
+
+    private DateTime? _availableDate { get; set; }
+
+    private bool _lowStockAlert { get; set; }
+    private bool _active { get; set; }
+    private bool _availableForOrder { get; set; }
+    private bool _showPrice { get; set; }
+    private bool _showCondition { get; set; }
+    private bool _indexed { get; set; }
+    private bool _onlineOnly { get; set; }
+    private bool _onSale { get; set; }
+
+    private long _selectedCategory { get; set; }
+    private int _selectedTaxRule { get; set; }
+    private int _shopSelected { get; set; }
+    private int _supplierSelected { get; set; }
+    private int _manufacturerSelected { get; set; }
+
+    private List<TaxRuleGroup> taxRuleGroups { get; set; }
+    private List<Category> allCategories { get; set; }
+    private List<Shop> allShops { get; set; }
+    private List<Manufacturer> allManufacturers {get;set;}
+    private List<Supplier> allSuppliers { get; set; }
+
+    private void EditLang(EshopProductLang row)
+      => Nav.NavigateTo($"/products/{Aggregate.EshopProduct.IdProduct}/langs/{row.IdLang}?shopId={row.IdShop}");
+
+    private void EditProductTab(ProductTab tab)
+  => Nav.NavigateTo($"/product-tabs/edit/{tab.productTab.Id}");
+
+    private async Task DeleteLang(EshopProductLang row)
+    {
+        var success = await ProductService.DeleteLanguageAsync(Aggregate.EshopProduct.IdProduct, row.IdLang, row.IdShop, default);
+        Aggregate.eshopProductLangs.Remove(row);
+        StateHasChanged();
+    }
+
+    private void ChangeCategory(long idCategory)
+    {
+        _selectedCategory = idCategory;
+        Aggregate.EshopProduct.IdCategoryDefault = idCategory;
+    }
+
+    private void ChangeTaxRuleGroup(int idTaxRuleGroup)
+    {
+        Aggregate.EshopProduct.IdTaxRulesGroup = idTaxRuleGroup;
+    }
+
+    private void ShopChanged(int idShop)
+    {
+        Aggregate.EshopProduct.IdShopDefault = idShop;
+    }
+
+    private void SupplierChanged(int idSupplier)
+    {
+        Aggregate.EshopProduct.IdSupplier = idSupplier;
+    }
+
+    private void ManufacturerChanged(int idManufacturer)
+    {
+        Aggregate.EshopProduct.IdManufacturer = idManufacturer;
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        taxRuleGroups = await TaxService.GetAllTaxesAsync().ConfigureAwait(false);
+        var allCategoriesEnum = await CategoryService.GetCategories().ConfigureAwait(false);
+        allCategories = allCategoriesEnum.ToList();
+        var shops = await ShopService.GetShops().ConfigureAwait(false);
+        allShops = new List<Shop>();
+        allShops.AddRange(shops);
+
+        var mans = await ManufacturerService.GetAllAsync().ConfigureAwait(false);
+        var sups = await SupplierService.GetAllAsync().ConfigureAwait(false);
+
+        allManufacturers = new List<Manufacturer>();
+        allManufacturers.AddRange(mans);
+
+        allSuppliers = new List<Supplier>();
+        allSuppliers.AddRange(sups);
+
+        if (_isNew)
+        {
+            _availableDate = DateTime.Now;
+            _lowStockAlert = false;
+            _active = false;
+            _availableForOrder = false;
+            _showPrice = false;
+            _showCondition = false;
+            _indexed = false;
+            _onlineOnly = false;
+            _onSale = false;
+        }
+        else
+        {
+            Aggregate = await ProductService.GetProductAsync(Id!.Value, default) ?? new Product();
+
+            if (Aggregate.EshopProduct.IdProduct == 0)
+            {
+                Snackbar.Add("Product not found.", Severity.Warning);
+                Nav.NavigateTo("/products");
+            }
+            if(Aggregate.eshopImages == null)
+            {
+                Aggregate.eshopImages = new();
+            }
+            if(Aggregate.eshopProductAttachments == null)
+            {
+                Aggregate.eshopProductAttachments = new();
+            }
+            if(Aggregate.eshopProductTags == null)
+            {
+                Aggregate.eshopProductTags = new();
+            }
+            if(Aggregate.eshopProductGroupReductionCache == null)
+            {
+                Aggregate.eshopProductGroupReductionCache = new();
+            }
+            if(Aggregate.eshopProductSuppliers == null)
+            {
+                Aggregate.eshopProductSuppliers = new();
+            }
+            if(Aggregate.eshopProductAttributes == null)
+            {
+                Aggregate.eshopProductAttributes = new();
+            }
+            if(Aggregate.eshopProductLangs == null)
+            {
+                Aggregate.eshopProductLangs = new();
+            }
+            if(Aggregate.eshopProductCarrier == null)
+            {
+                Aggregate.eshopProductCarrier = new();
+            }
+            if(Aggregate.eshopProductCountryTax == null)
+            {
+                Aggregate.eshopProductCountryTax = new();
+            }
+            if(Aggregate.eshopProductSale == null)
+            {
+                Aggregate.eshopProductSale = new();
+            }
+            if(Aggregate.eshopProductDownload == null)
+            {
+                Aggregate.eshopProductDownload = new();
+            }
+            if(Aggregate.eshopProductShops == null)
+            {
+                Aggregate.eshopProductShops = new();
+            }
+
+            _availableDate = Aggregate.EshopProduct.AvailableDate.Value.ToDateTime(new TimeOnly(0));
+            _lowStockAlert = Aggregate.EshopProduct.LowStockAlert >= 1;
+            _active = Aggregate.EshopProduct.Active == 1;
+            _availableForOrder = Aggregate.EshopProduct.AvailableForOrder >= 1;
+            _showPrice = Aggregate.EshopProduct.ShowPrice >= 1;
+            _showCondition = Aggregate.EshopProduct.ShowCondition >= 1;
+            _indexed = Aggregate.EshopProduct.Indexed >= 1;
+            _onlineOnly = Aggregate.EshopProduct.OnlineOnly == 1;
+            _onSale = Aggregate.EshopProduct.OnSale == 1;
+            if (Aggregate.EshopProduct.IdCategoryDefault.HasValue)
+            {
+                _selectedCategory =  Aggregate.EshopProduct.IdCategoryDefault.Value;
+            }
+
+            if (Aggregate.EshopProduct.IdTaxRulesGroup != 0)
+            {
+                _selectedTaxRule = (int)Aggregate.EshopProduct.IdTaxRulesGroup;
+            }
+            if(Aggregate.EshopProduct.IdShopDefault != 0)
+            {
+                _shopSelected = (int)Aggregate.EshopProduct.IdShopDefault;
+            }
+            if(Aggregate.EshopProduct.IdSupplier != null)
+            {
+                _supplierSelected = (int)Aggregate.EshopProduct.IdSupplier;
+            }
+            if(Aggregate.EshopProduct.IdManufacturer != null)
+            {
+                _manufacturerSelected = (int)Aggregate.EshopProduct.IdManufacturer;
+            }
+
+            if (Aggregate.EshopProduct.IdTaxRulesGroup != 0)
+            {
+                var group = taxRuleGroups.FirstOrDefault(t => t.Group.IdTaxRulesGroup == Aggregate.EshopProduct.IdTaxRulesGroup);
+                var rule = group.Rules.FirstOrDefault(t => t.Rule.IdTaxRulesGroup == Aggregate.EshopProduct.IdTaxRulesGroup);
+
+                _retailPrice = Aggregate.EshopProduct.Price * (1 + rule.TaxItem.Rate / 100);
+            }
+        }
+    }
+
+    protected override async System.Threading.Tasks.Task OnAfterRenderAsync(bool firstRender)
+    {
+        await base.OnAfterRenderAsync(firstRender);
+        if (firstRender)
+        {
+            if(Aggregate.EshopProduct.IdCategoryDefault == null)
+            {
+                _selectedCategory = allCategories.FirstOrDefault(t => t.CategoryInfo.IdParent != 0).CategoryInfo.IdCategory;
+            }
+            else
+            {
+                _selectedCategory = Aggregate.EshopProduct.IdCategoryDefault.Value;
+            }
+            if (Aggregate.EshopProduct.IdShopDefault == null)
+            {
+                ShopSelect.Value = 1;
+            }
+            else
+            {
+                ShopSelect.Value = (int) Aggregate.EshopProduct.IdShopDefault;
+            }
+
+            if (Aggregate.EshopProduct.IdManufacturer == null)
+            {
+                ManufacturerSelect.Value = 1;
+            }
+            else
+            {
+                ManufacturerSelect.Value = (int) Aggregate.EshopProduct.IdManufacturer;
+            }
+
+            if(Aggregate.EshopProduct.IdSupplier == null)
+            {
+                SupplierSelect.Value = 1; 
+            }
+            else
+            {
+                SupplierSelect.Value = (int) Aggregate.EshopProduct.IdSupplier;
+            }
+            if (Aggregate.EshopProduct.IdTaxRulesGroup == null)
+            {
+                _selectedTaxRule = 1;
+            }
+            else
+            {
+                _selectedTaxRule = (int)Aggregate.EshopProduct.IdTaxRulesGroup;
+            }
+        }
+    }
+
+    // --- helpers to map 0/1 short/byte to bool ---
+    private bool Bool(byte b) => b == 1;
+    private bool Bool(short s) => s == 1;
+    private void Bool(ref byte b, bool v) => b = (byte)(v ? 1 : 0);
+    private void Bool(ref short s, bool v) => s = (short)(v ? 1 : 0);
+
+    // --- languages ---
+    private void AddLang() => Aggregate.eshopProductLangs.Add(new EshopProductLang
+  {
+    IdShop = Aggregate.EshopProduct.IdShopDefault, IdLang = 1, Name = "", LinkRewrite = ""
+  });
+    private void RemoveLang(EshopProductLang l) => Aggregate.eshopProductLangs.Remove(l);
+
+    // --- shops ---
+    private void AddShop() => Aggregate.eshopProductShops.Add(new EshopProductShop
+  {
+    IdProduct = Aggregate.EshopProduct.IdProduct, IdShop = Aggregate.EshopProduct.IdShopDefault, Visibility = "both",
+    DateAdd = DateTime.UtcNow, DateUpd = DateTime.UtcNow
+  });
+    private void RemoveShop(EshopProductShop s) => Aggregate.eshopProductShops.Remove(s);
+
+    // --- suppliers ---
+    private void AddSupplier() => Aggregate.eshopProductSuppliers.Add(new EshopProductSupplier
+  { IdSupplier = 0, IdCurrency = 0, ProductSupplierPriceTe = 0 });
+    private void RemoveSupplier(EshopProductSupplier s) => Aggregate.eshopProductSuppliers.Remove(s);
+
+    // --- tags ---
+    private void AddTag() => Aggregate.eshopProductTags.Add(new EshopProductTag { IdTag = 0, IdLang = 1 });
+    private void RemoveTag(EshopProductTag t) => Aggregate.eshopProductTags.Remove(t);
+
+    // --- downloads ---
+    private void AddDownload() => Aggregate.eshopProductDownload.Add(new EshopProductDownload
+  { Active = 1, IsShareable = 0, DateAdd = DateTime.UtcNow });
+    private void RemoveDownload(EshopProductDownload d) => Aggregate.eshopProductDownload.Remove(d);
+
+    // --- carriers ---
+    private void AddCarrier() => Aggregate.eshopProductCarrier.Add(new EshopProductCarrier { IdShop = Aggregate.EshopProduct.IdShopDefault });
+    private void RemoveCarrier(EshopProductCarrier c) => Aggregate.eshopProductCarrier.Remove(c);
+
+    // --- country taxes ---
+    private void AddCountryTax() => Aggregate.eshopProductCountryTax.Add(new EshopProductCountryTax { IdCountry = 0, IdTax = 0 });
+    private void RemoveCountryTax(EshopProductCountryTax t) => Aggregate.eshopProductCountryTax.Remove(t);
+
+    // --- reductions ---
+    private void AddReduction() => Aggregate.eshopProductGroupReductionCache.Add(new EshopProductGroupReductionCache { IdGroup = 0, Reduction = 0 });
+    private void RemoveReduction(EshopProductGroupReductionCache r) => Aggregate.eshopProductGroupReductionCache.Remove(r);
+
+    // --- attachments ---
+    private void AddAttachment() => Aggregate.eshopProductAttachments.Add(new EshopProductAttachment { IdAttachment = 0 });
+    private void RemoveAttachment(EshopProductAttachment a) => Aggregate.eshopProductAttachments.Remove(a);
+
+    // --- image data ---
+    private void AddImage() => 
+            Aggregate.eshopImages.Add(new ProductImage
+            {
+                eshopImage = new EshopImage()
+                {
+                    IdImage = 0,
+                    IdProduct = Id.Value,
+                    Cover = 0,
+                    Position = 0
+                },
+                eshopEshopImage = new EshopEshopImageDatum()
+                {
+                    IdImage =  0,
+                    Data = "",
+                    Path = "",
+                    UniqueId = Guid.NewGuid().ToString()
+                }
+            });
+    private void RemoveImage(ProductImage img) => Aggregate.eshopImages.Remove(img);
+
+
+    // --- navigation / commands ---
+    private async Task Save()
+    {
+        if (_isNew)
+        {
+            Aggregate.EshopProduct.AvailableDate = new DateOnly(_availableDate.Value.Year, _availableDate.Value.Month, _availableDate.Value.Day);
+            Aggregate.EshopProduct.LowStockAlert = _lowStockAlert ? (short) 1 : (short) 0;
+            Aggregate.EshopProduct.Active = _active ? (byte) 1 : (byte) 0;
+            Aggregate.EshopProduct.AvailableForOrder = _availableForOrder ? (short) 1 : (short) 0;
+            Aggregate.EshopProduct.ShowPrice = _showPrice ? (short)1 : (short)0;
+            Aggregate.EshopProduct.ShowCondition = _showCondition ? (short)1 : (short)0;
+            Aggregate.EshopProduct.Indexed = _indexed ? (short)1 : (short)0; 
+            Aggregate.EshopProduct.OnlineOnly = _onlineOnly ? (byte)1 : (byte)0;
+            Aggregate.EshopProduct.OnSale = _onSale ? (byte)1 : (byte)0; 
+            var newId = await ProductService.CreateAsync(Aggregate, default);
+            Snackbar.Add($"Created product #{newId}.", Severity.Success);
+            Nav.NavigateTo($"/product_detail/{newId}");
+        }
+        else
+        {
+            Aggregate.EshopProduct.AvailableDate = new DateOnly(_availableDate.Value.Year, _availableDate.Value.Month, _availableDate.Value.Day);
+            Aggregate.EshopProduct.LowStockAlert = _lowStockAlert ? (short)1 : (short)0;
+            Aggregate.EshopProduct.Active = _active ? (byte)1 : (byte)0;
+            Aggregate.EshopProduct.AvailableForOrder = _availableForOrder ? (short)1 : (short)0;
+            Aggregate.EshopProduct.ShowPrice = _showPrice ? (short)1 : (short)0;
+            Aggregate.EshopProduct.ShowCondition = _showCondition ? (short)1 : (short)0;
+            Aggregate.EshopProduct.Indexed = _indexed ? (short)1 : (short)0;
+            Aggregate.EshopProduct.OnlineOnly = _onlineOnly ? (byte)1 : (byte)0;
+            Aggregate.EshopProduct.OnSale = _onSale ? (byte)1 : (byte)0;
+            Aggregate.EshopProduct.DateUpd = DateTime.UtcNow;
+            await ProductService.UpdateAsync(Aggregate, default);
+
+            Snackbar.Add("Saved.", Severity.Success);
+            Nav.NavigateTo($"/product_detail/{Aggregate.EshopProduct.IdProduct}");
+        }
+    }
+
+    private async Task Delete()
+    {
+        var id = Aggregate.EshopProduct.IdProduct;
+        await ProductService.DeleteAsync(id, default);
+        Snackbar.Add($"Deleted product #{id}.", Severity.Success);
+        Nav.NavigateTo("/products");
+    }
+
+    private void Back() => Nav.NavigateTo("/products");
+    private void OnPriceChanged(decimal value)
+    {
+        Aggregate.EshopProduct.Price = value;
+        if (Aggregate.EshopProduct.IdTaxRulesGroup != 0)
+        {
+            var group = taxRuleGroups.FirstOrDefault(t => t.Group.IdTaxRulesGroup == Aggregate.EshopProduct.IdTaxRulesGroup);
+            var rule = group.Rules.FirstOrDefault(t => t.Rule.IdTaxRulesGroup == Aggregate.EshopProduct.IdTaxRulesGroup);
+
+            _retailPrice = value * (1 + rule.TaxItem.Rate / 100);
+        }
+    }
+
+
+    private async Task LoadImageAsBase64(ProductImage img)
+    {
+        img.eshopEshopImage.IdImage = img.eshopImage.IdImage;
+        var path = img.eshopEshopImage.Path;
+
+        if (!File.Exists(path))
+            return;
+
+        byte[] imageBytes = await File.ReadAllBytesAsync(path);
+        img.eshopEshopImage.Data = Convert.ToBase64String(imageBytes);
+    }
+
+    private async Task DeleteProductTab(ProductTab tab)
+    {
+        var stored = Aggregate.productTabs.FirstOrDefault(t => t.productTab.Id == tab.productTab.Id);
+        Aggregate.productTabs.Remove(stored);
+    }
+
+    private async Task AddProductTab()
+    {
+        ProductTab tab = new ProductTab();
+        tab.productTab = new EShopProductTab();
+        tab.productTab.Id = Guid.NewGuid().ToString();
+        tab.productTab.Position = 1;
+        tab.productTab.Name = "";
+        tab.productTab.IdProduct = Aggregate.EshopProduct.IdProduct;
+        tab.productTabLangs = new List<EShopProductTabLang>();
+        var id = await ProductTabService.CreateAsync(tab).ConfigureAwait(false);
+        Aggregate.productTabs.Add(tab);
+    }
+}

@@ -1,0 +1,169 @@
+﻿@page "/Categories"
+@using Blazor.Shop.Admin.Data
+@using Blazor.Shop.Model.LogicalEntities
+@using Blazor.Shop.Services.Interfaces.Category
+@using Blazor.Shop.Services.Interfaces.Language
+@using Blazor.Shop.Services.Interfaces.Shop
+@inject NavigationManager NavigationManager
+<h3>Categories</h3>
+
+<table>
+    <tr>
+        <td style="min-width:250px;max-width:250px;">
+            <MudSelect @bind-Value="shopSelected" Label="Select Shop" HelperText="String" Placeholder="Please Select">
+                @foreach (var shop in DataShops)
+                {
+                    <MudSelectItem Value="@shop.ShopInfo.IdShop.ToString()">@shop.ShopInfo.Name</MudSelectItem>
+                }
+            </MudSelect>
+        </td>
+        <td>&nbsp;&nbsp;</td>
+        <td style="min-width:250px;max-width:250px;">
+            <MudSelect @bind-Value="langSelected" Label="Select Language" HelperText="String" Placeholder="Please Select">
+                @foreach (var lang in DataLanguages)
+                {
+                    <MudSelectItem Value="@lang.Lang.IdLang.ToString()">@lang.Lang.Name</MudSelectItem>
+                }
+            </MudSelect>
+        </td>
+        <td style="min-width:250px;max-width:250px;">
+            <MudButton OnClick="AddCategory">Add Category</MudButton>
+        </td>
+    </tr>
+</table>
+<br />
+<br />
+<MudTable ReadOnly=false CanCancelEdit=true @bind-SelectedItem="selectedItem1" OnCommitEditClick="OnCommit" RowEditCommit="ItemHasBeenCommitted" Items="@DataCategories">
+    <ToolBarContent>
+        <MudText Typo="Typo.h6">List of Categories</MudText>
+    </ToolBarContent>
+    <HeaderContent>
+        <MudTh>Id</MudTh>
+        <MudTh>Parent</MudTh>
+        <MudTh>Name</MudTh>
+        <MudTh>Position</MudTh>
+        <MudTh>Link To Edit</MudTh>
+        <MudTh>Item saved</MudTh>
+    </HeaderContent>
+    <RowTemplate>
+        <MudTd DataLabel="IdCategory">@context.CategoryInfo.IdCategory</MudTd>
+        <MudTd DataLabel="IdParent">@context.CategoryInfo.IdParent</MudTd>
+        <MudTd DataLabel="Name">@context.CategoryLangs.FirstOrDefault(t=>t.IdShop.ToString() == shopSelected && t.IdLang.ToString() == langSelected).Name</MudTd>
+        <MudTd DataLabel="Position">@context.CategoryInfo.Position</MudTd>
+        <MudTd DataLabel="EditLink"><a href="/edit_category?IdCategory=@context.CategoryInfo.IdCategory">Edit</a></MudTd>
+        <MudTd DataLabel="ItemSaved">
+            @if(context.Edited)
+            {
+                <MudIcon Icon="@Icons.Material.Filled.CheckBox" Title="Saved"></MudIcon>
+            }
+            else
+            {
+                <MudIcon Icon="@Icons.Material.Filled.CheckBoxOutlineBlank" Title="Not Saved"></MudIcon>
+            }
+        </MudTd>
+    </RowTemplate>
+    <RowEditingTemplate>
+        <MudTd DataLabel="IdCategory">@context.CategoryInfo.IdCategory</MudTd>
+        <MudTd DataLabel="IdParent">
+            <MudTextField @bind-Value="@context.CategoryInfo.IdParent"/>
+        </MudTd>
+        <MudTd DataLabel="Name">
+            @context.CategoryLangs.FirstOrDefault(t => t.IdShop.ToString() == shopSelected && t.IdLang.ToString() == langSelected).Name
+        </MudTd>
+        <MudTd DataLabel="Position">
+            <MudNumericField @bind-Value="@context.CategoryInfo.Position" Required Min="0" />
+        </MudTd>
+        <MudTd DataLabel="EditLink">
+            Edit
+        </MudTd>
+    </RowEditingTemplate>
+    <PagerContent>
+        <MudTablePager PageSizeOptions="new int[] { 10, 25, 50, 100, int.MaxValue }"
+        RowsPerPageString="@rowsPerPageString"
+        InfoFormat="@infoFormat"
+        AllItemsText="@allItemsText"
+        HorizontalAlignment="@horizontalAlignment"
+        HideRowsPerPage="@hideRowsPerPage"
+        HidePageNumber="@hidePageNumber"
+        HidePagination="@hidePagination" />
+    </PagerContent>
+</MudTable>
+
+
+@code {
+
+    private HorizontalAlignment horizontalAlignment = HorizontalAlignment.Right;
+    private bool hidePageNumber = false;
+    private bool hidePagination = false;
+    private bool hideRowsPerPage = false;
+    private string rowsPerPageString = "Rows per page:";
+    private string infoFormat = "{first_item}-{last_item} of {all_items}";
+    private string allItemsText = "All";
+
+    public String shopSelected { get; set; }
+    public String langSelected { get; set; }
+
+    private Category selectedItem1 = null;
+
+    public List<Category> DataCategories { get; set; }
+    public List<Shop> DataShops { get; set; }
+    public List<Language> DataLanguages { get; set; }
+
+    public ICategoryService _catService { get; set; }
+    public IShopService _shopService { get; set; }
+    public ILanguageService _languageService { get; set; }
+
+
+    public void AddCategory()
+    {
+        NavigationManager.NavigateTo("/edit_category?IdCategory=0", false);
+    }
+
+    public Categories(ICategoryService catService, IShopService shopService, ILanguageService langService)
+    {
+        _catService = catService;
+        _shopService = shopService;
+        _languageService = langService;
+    }
+
+    private void OnCommit(object element)
+    {
+        //var cat = (Category)element;
+        //var edit = _catService.SaveCategory(cat).Result;
+    }
+
+    private void ItemHasBeenCommitted(object element)
+    {
+        var cat = (Category)element;
+        cat.Edited = true;
+        var edit = _catService.SaveCategory(cat).Result;
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        var allCats = await _catService.GetCategories();
+        DataCategories = new List<Category>();
+        DataCategories.AddRange(allCats);
+
+        var allShops = await _shopService.GetShops();
+        DataShops = new List<Shop>();
+        DataShops.AddRange(allShops);
+
+        var allLanguages = await _languageService.GetLanguages();
+        DataLanguages = new List<Language>();
+        DataLanguages.AddRange(allLanguages);
+
+        shopSelected = DataShops.First().ShopInfo.IdShop.ToString();
+        langSelected = DataLanguages.First().Lang.IdLang.ToString();
+
+        selectedItem1 = allCats.FirstOrDefault();
+        if(selectedItem1 == null)
+        {
+            selectedItem1 = await _catService.GetEmptyRootCategory();
+        }
+    }
+
+    protected override void OnParametersSet()
+    {
+    }
+}

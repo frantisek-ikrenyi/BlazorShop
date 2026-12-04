@@ -1,0 +1,166 @@
+﻿@page "/products/{ProductId:long}/langs/new"
+@page "/products/{ProductId:long}/langs/{LangId:long}"
+@rendermode InteractiveServer
+@using Blazor.Shop.Admin.Data
+@using Blazor.Shop.Model.LogicalEntities
+@using Blazor.Shop.Services.Interfaces.Category
+@using Blazor.Shop.Services.Interfaces.Language
+@using Blazor.Shop.Services.Interfaces.Shop
+@using Blazor.Shop.Services.Interfaces.Product
+@using Blazor.Shop.Model.Db.Models
+
+@inject IProductService ProductService
+@inject NavigationManager Nav
+@inject ISnackbar Snackbar
+
+@code {
+    [Parameter] public long ProductId { get; set; }
+    [Parameter] public long? LangId { get; set; }
+
+    [SupplyParameterFromQuery] public long? ShopId { get; set; }
+
+    private bool _isNew => !LangId.HasValue;
+    private EshopProductLang Model = new();
+
+    private string nameDescriprionEditor;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (_isNew)
+        {
+            Model = new EshopProductLang
+                {
+                    IdProduct = ProductId,
+                    IdLang = 1,                       // sensible default
+                    IdShop = ShopId ?? 1,
+                    Name = "",
+                    LinkRewrite = ""
+                };
+            _langDescription = "";
+
+        }
+        else
+        {
+            var row = await ProductService.GetLanguageAsync(ProductId, LangId!.Value, ShopId ?? 1, default);
+            if (row == null)
+            {
+                Snackbar.Add("Language row not found.", Severity.Warning);
+                Back();
+                return;
+            }
+            Model = row;
+            _langDescription = row.Description;
+            nameDescriprionEditor = "pd_detail_description_" + ProductId + "_lang_" + LangId;
+        }
+    }
+
+
+    protected override async System.Threading.Tasks.Task OnAfterRenderAsync(bool firstRender)
+    {
+        await base.OnAfterRenderAsync(firstRender);
+        if (firstRender)
+        {
+            _editorDescription.HtmlCode = _langDescription;
+        }
+    }
+
+
+    private async Task Save()
+    {
+        Model.Description = _langDescription;
+        // auto-slug if empty but name present
+        if (string.IsNullOrWhiteSpace(Model.LinkRewrite) && !string.IsNullOrWhiteSpace(Model.Name))
+            Model.LinkRewrite = Slugify(Model.Name);
+
+        if (_isNew)
+        {
+            Model.Description = _editorDescription.HtmlCode;
+            await ProductService.CreateLanguageAsync(Model, default);
+            Snackbar.Add($"Language row added (Lang={Model.IdLang}, Shop={Model.IdShop}).", Severity.Success);
+        }
+        else
+        {
+            Model.Description = _editorDescription.HtmlCode;
+            await ProductService.UpdateLanguageAsync(Model, default);
+            Snackbar.Add("Language row saved.", Severity.Success);
+        }
+        Back();
+    }
+
+    private string Slugify(string name)
+      => name.Trim().ToLowerInvariant().Replace(' ', '-');
+
+    private void Back() => Nav.NavigateTo($"/product_detail/{ProductId}");
+}
+
+<MudPaper Class="pa-4">
+    <MudStack Spacing="2">
+        <MudText Typo="Typo.h5">
+            @(_isNew ? $"Add Language for Product #{ProductId}" :
+                        $"Edit Language (Lang={Model.IdLang}, Shop={Model.IdShop}) for Product #{ProductId}")
+        </MudText>
+
+        <EditForm Model="@Model" OnValidSubmit="@Save">
+            <DataAnnotationsValidator />
+            <ValidationSummary />
+
+            <MudGrid Class="mt-2">
+                <MudItem xs="12" md="6">
+                    <MudText Typo="Typo.subtitle2">Keys</MudText>
+                    <MudNumericField T="long" @bind-Value="Model.IdLang" Label="Language Id" Min="1" Disabled="@(!_isNew)" />
+                    <MudNumericField T="long" @bind-Value="Model.IdShop" Label="Shop Id" Min="1" Disabled="@(!_isNew)" />
+                    <MudTextField @bind-Value="Model.Name" Label="Name" Required="true" />
+                    <MudTextField @bind-Value="Model.LinkRewrite" Label="Slug (LinkRewrite)" Placeholder="auto-from-name if empty" />
+                </MudItem>
+
+                <MudItem xs="12" md="6">
+                    <MudText Typo="Typo.subtitle2">SEO</MudText>
+                    <MudTextField @bind-Value="Model.MetaTitle" Label="Meta Title" />
+                    <MudTextField @bind-Value="Model.MetaDescription" Label="Meta Description" Lines="2" />
+                </MudItem>
+
+
+
+                <MudItem xs="12" md="12">
+                    <MudText Typo="Typo.subtitle2">Availability & Delivery</MudText>
+                    <MudTextField @bind-Value="Model.AvailableNow" Label="Available Now" />
+                    <MudTextField @bind-Value="Model.AvailableLater" Label="Available Later" />
+                    <MudTextField @bind-Value="Model.DeliveryInStock" Label="Delivery In-Stock" />
+                    <MudTextField @bind-Value="Model.DeliveryOutStock" Label="Delivery Out-of-Stock" />
+                </MudItem>
+
+                <MudItem xs="12" md="12">
+                    <MudText Typo="Typo.subtitle2">Descriptions</MudText>
+                    <MudTextField @bind-Value="Model.DescriptionShort" Label="Short Description" Lines="3" />
+                    <MudText Typo="Typo.body1">Description:</MudText>
+                    <Blazor.Shop.Admin.Components.Categories.HtmlEditor @ref="_editorDescription" Name="" HtmlCode="@_langDescription"></Blazor.Shop.Admin.Components.Categories.HtmlEditor>
+
+                </MudItem>
+            </MudGrid>
+
+            <MudStack Row="true" Spacing="2" Class="mt-4">
+                <MudButton Color="Color.Primary" Variant="Variant.Filled" ButtonType="ButtonType.Submit">
+                    Save
+                </MudButton>
+                <MudButton Variant="Variant.Outlined" OnClick="@Back">Back</MudButton>
+                @if (!_isNew)
+                {
+                    <MudButton Color="Color.Error" Variant="Variant.Text" OnClick="@Delete">Delete</MudButton>
+                }
+            </MudStack>
+        </EditForm>
+    </MudStack>
+</MudPaper>
+
+@code {
+    Blazor.Shop.Admin.Components.Categories.HtmlEditor? _editorDescription;
+
+    string _langDescription;
+    private async Task Delete()
+    {
+        await ProductService.DeleteLanguageAsync(ProductId, Model.IdLang, Model.IdShop, default);
+        Snackbar.Add("Language row deleted.", Severity.Success);
+        Back();
+    }
+}
+

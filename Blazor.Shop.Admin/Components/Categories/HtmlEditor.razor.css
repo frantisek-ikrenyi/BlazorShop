@@ -1,0 +1,19 @@
+﻿::deep .monaco-editor-container {
+    height: 300px !important;
+    width: 800px !important;
+}
+
+.pd-monacoeditor {
+    border: 1px solid silver;
+    display: grid;
+    grid-template-columns: minmax(0px, auto);
+    height: 300px;
+}
+
+.output {
+    border: 1px solid silver;
+    font-family: 'Courier New';
+    margin-top: 20px;
+    white-space: break-spaces;
+
+}

@@ -1,0 +1,78 @@
+﻿<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+	<BlazorDisableThrowNavigationException>true</BlazorDisableThrowNavigationException>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Remove="InsertInitalDataOracle.sql" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Content Include="InsertInitalDataOracle.sql">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="InsertInitialDataSqlServer.sql">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+  </ItemGroup>
+
+  <ItemGroup>
+    <Content Include="InsertInitialDataMySql.sql">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="InsertInitialDataPostgreSql.sql">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="BlazorDeveloperTools" Version="1.0.0-beta.8" />
+    <PackageReference Include="Blazored.SessionStorage" Version="2.4.0" />
+    <PackageReference Include="Microsoft.AspNetCore.Diagnostics.EntityFrameworkCore" Version="10.0.14" />
+    <PackageReference Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" Version="10.0.14" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore" Version="10.0.14" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" Version="10.0.14" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" Version="10.0.14" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Tools" Version="10.0.14">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+    <PackageReference Include="Microsoft.Extensions.Logging" Version="10.0.14" />
+    <PackageReference Include="Microting.EntityFrameworkCore.MySql" Version="10.0.14" />
+    <PackageReference Include="MudBlazor" Version="9.11.0" />
+    <PackageReference Include="MudBlazor.ThemeManager" Version="4.0.0" />
+    <PackageReference Include="MudBlazor.Translations" Version="3.6.0" />
+    <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.3" />
+    <PackageReference Include="Oracle.EntityFrameworkCore" Version="10.23.26400" />
+    <PackageReference Include="PanoramicData.Blazor" Version="10.0.451" />
+    <PackageReference Include="System.Security.Cryptography.Pkcs" Version="9.0.21" />
+    <PackageReference Include="Tizzani.MudBlazor.HtmlEditor" Version="2.3.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Blazor.Shop.Data.MySql\Blazor.Shop.Data.MySql.csproj" />
+    <ProjectReference Include="..\Blazor.Shop.Data.Oracle\Blazor.Shop.Data.Oracle.csproj" />
+    <ProjectReference Include="..\Blazor.Shop.Data.PostgreSql\Blazor.Shop.Data.PostgreSql.csproj" />
+    <ProjectReference Include="..\Blazor.Shop.Data.SqlServer\Blazor.Shop.Data.SqlServer.csproj" />
+    <ProjectReference Include="..\Blazor.Shop.Model.Identity\Blazor.Shop.Model.Identity.csproj" />
+    <ProjectReference Include="..\Blazor.Shop.Model\Blazor.Shop.Model.csproj" />
+    <ProjectReference Include="..\Blazor.Shop.Register\Blazor.Shop.Register.csproj" />
+    <ProjectReference Include="..\Blazor.Shop.Services\Blazor.Shop.Services.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Folder Include="wwwroot\CategoryImages\" />
+    <Folder Include="wwwroot\ProductImages\" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Update="Program.cs">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Compile>
+  </ItemGroup>
+
+</Project>

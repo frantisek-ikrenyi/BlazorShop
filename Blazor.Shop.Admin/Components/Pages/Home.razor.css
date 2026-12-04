@@ -1,0 +1,97 @@
+/* CSS for Home component */
+.home-page {
+    min-height: 100%;
+}
+
+.hero-section {
+    overflow: hidden;
+    border: 1px solid rgba(0, 188, 212, 0.25);
+    border-radius: 24px;
+    background:
+        radial-gradient(circle at 90% 20%,
+            rgba(0, 188, 212, 0.22),
+            transparent 35%),
+        linear-gradient(135deg,
+            rgba(0, 188, 212, 0.12),
+            rgba(255, 193, 7, 0.08));
+}
+
+.hero-title {
+    max-width: 760px;
+    font-weight: 700;
+    line-height: 1.12;
+}
+
+.hero-description {
+    max-width: 720px;
+    opacity: 0.82;
+    line-height: 1.6;
+}
+
+.hero-icon-container {
+    display: flex;
+    width: 230px;
+    height: 230px;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid rgba(0, 188, 212, 0.32);
+    border-radius: 50%;
+    background: rgba(0, 188, 212, 0.1);
+    box-shadow: 0 20px 55px rgba(0, 188, 212, 0.2);
+}
+
+.hero-icon {
+    font-size: 9rem;
+}
+
+.section-description {
+    max-width: 700px;
+    margin-right: auto;
+    margin-left: auto;
+}
+
+.integration-section {
+    border-radius: 20px;
+}
+
+.compatibility-panel {
+    border-color: rgba(0, 188, 212, 0.35);
+    border-radius: 16px;
+    background: rgba(0, 188, 212, 0.04);
+}
+
+.database-card {
+    height: 100%;
+    border-radius: 16px;
+    transition:
+        transform 160ms ease,
+        box-shadow 160ms ease;
+}
+
+.database-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.12);
+}
+
+.flex-wrap {
+    flex-wrap: wrap;
+}
+
+@media (max-width: 600px) {
+    .hero-section {
+        padding: 28px 20px !important;
+    }
+
+    .hero-title {
+        font-size: 2.25rem;
+    }
+
+    .hero-icon-container {
+        width: 170px;
+        height: 170px;
+    }
+
+    .hero-icon {
+        font-size: 6.5rem;
+    }
+}

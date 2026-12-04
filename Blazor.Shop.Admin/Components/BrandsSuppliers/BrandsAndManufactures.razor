@@ -1,0 +1,378 @@
+﻿@page "/brands-suppliers"
+@using Blazor.Shop.Model.Db.Models
+@using Blazor.Shop.Services.Interfaces.Supplier
+@using Blazor.Shop.Services.Interfaces.Manufacturer
+@using MudBlazor
+@using Blazor.Shop.Model.LogicalEntities
+@inject ISupplierService SupplierService
+@inject IManufacturerService ManufacturerService
+@inject IDialogService DialogService
+@inject ISnackbar Snackbar
+
+<PageTitle>Suppliers and Manufacturers</PageTitle>
+
+<MudContainer MaxWidth="MaxWidth.False" Class="pa-4">
+    <MudPaper Class="pa-4 mb-4">
+        <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="2">
+            <MudNumericField T="long?"
+                             Label="IdShop"
+                             @bind-Value="_selectedShopId"
+                             Variant="Variant.Outlined"
+                             Immediate="true"
+                             Min="1" />
+            <MudButton Variant="Variant.Filled"
+                       Color="Color.Primary"
+                       StartIcon="@Icons.Material.Filled.Refresh"
+                       OnClick="ReloadDataAsync">
+                Reload
+            </MudButton>
+        </MudStack>
+    </MudPaper>
+
+    <MudGrid>
+        <MudItem xs="12" md="6">
+            <MudPaper Class="pa-4 h-100">
+                <MudStack Row="true" Justify="Justify.SpaceBetween" AlignItems="AlignItems.Center" Class="mb-4">
+                    <MudText Typo="Typo.h6">Manufacturers</MudText>
+                    <MudButton Variant="Variant.Filled"
+                               Color="Color.Primary"
+                               StartIcon="@Icons.Material.Filled.Add"
+                               OnClick="AddManufacturerAsync">
+                        Add manufacturer
+                    </MudButton>
+                </MudStack>
+
+                <MudTable Items="_filteredManufacturers" Hover="true" Dense="true" Striped="true" Loading="_loading">
+                    <HeaderContent>
+                        <MudTh>Id</MudTh>
+                        <MudTh>Name</MudTh>
+                        <MudTh>Active</MudTh>
+                        <MudTh>Languages</MudTh>
+                        <MudTh>Shops</MudTh>
+                        <MudTh></MudTh>
+                    </HeaderContent>
+                    <RowTemplate>
+                        <MudTd>@context.ManufacturerInfo?.IdManufacturer</MudTd>
+                        <MudTd>@context.ManufacturerInfo?.Name</MudTd>
+                        <MudTd>@context.ManufacturerInfo?.Active</MudTd>
+                        <MudTd>@(context.ManufacturerLangs?.Count ?? 0)</MudTd>
+                        <MudTd>
+                            @string.Join(", ", context.ManaufacturerShops?.Select(x => x.IdShop) ?? Enumerable.Empty<long>())
+                        </MudTd>
+                        <MudTd Align="Align.Right">
+                            <MudIconButton Icon="@Icons.Material.Filled.Edit"
+                                           Color="Color.Primary"
+                                           OnClick="@(() => EditManufacturerAsync(context))" />
+                            <MudIconButton Icon="@Icons.Material.Filled.Delete"
+                                           Color="Color.Error"
+                                           OnClick="@(() => DeleteManufacturerAsync(context))" />
+                        </MudTd>
+                    </RowTemplate>
+                    <NoRecordsContent>
+                        <MudText>No manufacturers found.</MudText>
+                    </NoRecordsContent>
+                </MudTable>
+            </MudPaper>
+        </MudItem>
+
+        <MudItem xs="12" md="6">
+            <MudPaper Class="pa-4 h-100">
+                <MudStack Row="true" Justify="Justify.SpaceBetween" AlignItems="AlignItems.Center" Class="mb-4">
+                    <MudText Typo="Typo.h6">Suppliers</MudText>
+                    <MudButton Variant="Variant.Filled"
+                               Color="Color.Primary"
+                               StartIcon="@Icons.Material.Filled.Add"
+                               OnClick="AddSupplierAsync">
+                        Add supplier
+                    </MudButton>
+                </MudStack>
+
+                <MudTable Items="_filteredSuppliers" Hover="true" Dense="true" Striped="true" Loading="_loading">
+                    <HeaderContent>
+                        <MudTh>Id</MudTh>
+                        <MudTh>Name</MudTh>
+                        <MudTh>Active</MudTh>
+                        <MudTh>Languages</MudTh>
+                        <MudTh>Shops</MudTh>
+                        <MudTh></MudTh>
+                    </HeaderContent>
+                    <RowTemplate>
+                        <MudTd>@context.SupplierInfo?.IdSupplier</MudTd>
+                        <MudTd>@context.SupplierInfo?.Name</MudTd>
+                        <MudTd>@context.SupplierInfo?.Active</MudTd>
+                        <MudTd>@(context.SupplierLangs?.Count ?? 0)</MudTd>
+                        <MudTd>
+                            @string.Join(", ", context.SupplierShop?.Select(x => x.IdShop) ?? Enumerable.Empty<long>())
+                        </MudTd>
+                        <MudTd Align="Align.Right">
+                            <MudIconButton Icon="@Icons.Material.Filled.Edit"
+                                           Color="Color.Primary"
+                                           OnClick="@(() => EditSupplierAsync(context))" />
+                            <MudIconButton Icon="@Icons.Material.Filled.Delete"
+                                           Color="Color.Error"
+                                           OnClick="@(() => DeleteSupplierAsync(context))" />
+                        </MudTd>
+                    </RowTemplate>
+                    <NoRecordsContent>
+                        <MudText>No suppliers found.</MudText>
+                    </NoRecordsContent>
+                </MudTable>
+            </MudPaper>
+        </MudItem>
+    </MudGrid>
+</MudContainer>
+
+@code {
+    private bool _loading;
+    private long? _selectedShopId = 1;
+
+    private List<Manufacturer> _manufacturers = new();
+    private List<Supplier> _suppliers = new();
+
+    private IEnumerable<Manufacturer> _filteredManufacturers =>
+        _selectedShopId == null
+            ? _manufacturers
+            : _manufacturers.Where(x => x.ManaufacturerShops != null &&
+                                        x.ManaufacturerShops.Any(s => s.IdShop == _selectedShopId.Value));
+
+    private IEnumerable<Supplier> _filteredSuppliers =>
+        _selectedShopId == null
+            ? _suppliers
+            : _suppliers.Where(x => x.SupplierShop != null &&
+                                    x.SupplierShop.Any(s => s.IdShop == _selectedShopId.Value));
+
+    protected override async Task OnInitializedAsync()
+    {
+        await ReloadDataAsync();
+    }
+
+    private async Task ReloadDataAsync()
+    {
+        try
+        {
+            _loading = true;
+            StateHasChanged();
+
+            _manufacturers = await ManufacturerService.GetAllAsync();
+            _suppliers = await SupplierService.GetAllAsync();
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add($"Loading failed: {ex.Message}", Severity.Error);
+        }
+        finally
+        {
+            _loading = false;
+            StateHasChanged();
+        }
+    }
+
+    private async Task AddManufacturerAsync()
+    {
+        var model = new Manufacturer
+            {
+                ManufacturerInfo = new EshopManufacturer
+                {
+                    Name = string.Empty,
+                    Active = 1
+                },
+                ManufacturerLangs = new List<EshopManufacturerLang>(),
+                ManaufacturerShops = new List<EshopManufacturerShop>()
+            };
+
+        if (_selectedShopId.HasValue)
+        {
+            model.ManaufacturerShops.Add(new EshopManufacturerShop
+                {
+                    IdShop = _selectedShopId.Value
+                });
+        }
+
+        var parameters = new DialogParameters<EditManufacturerDialog>
+        {
+            { x => x.Model, model }
+        };
+
+        var dialog = await DialogService.ShowAsync<EditManufacturerDialog>("Add manufacturer", parameters);
+        var result = await dialog.Result;
+
+        if (!result.Canceled)
+            await ReloadDataAsync();
+    }
+
+    private async Task EditManufacturerAsync(Manufacturer manufacturer)
+    {
+        var model = CloneManufacturer(manufacturer);
+
+        var parameters = new DialogParameters<EditManufacturerDialog>
+        {
+            { x => x.Model, model }
+        };
+
+        var dialog = await DialogService.ShowAsync<EditManufacturerDialog>("Edit manufacturer", parameters);
+        var result = await dialog.Result;
+
+        if (!result.Canceled)
+            await ReloadDataAsync();
+    }
+
+    private async Task DeleteManufacturerAsync(Manufacturer manufacturer)
+    {
+        bool? confirmed = await DialogService.ShowMessageBoxAsync(
+            "Delete manufacturer",
+            $"Do you really want to delete manufacturer '{manufacturer.ManufacturerInfo?.Name}'?",
+            yesText: "Delete",
+            cancelText: "Cancel");
+
+        if (confirmed != true)
+            return;
+
+        try
+        {
+            await ManufacturerService.DeleteAsync(manufacturer.ManufacturerInfo.IdManufacturer);
+            Snackbar.Add("Manufacturer removed.", Severity.Success);
+            await ReloadDataAsync();
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add($"Delete failed: {ex.Message}", Severity.Error);
+        }
+    }
+
+    private async Task AddSupplierAsync()
+    {
+        var model = new Supplier
+            {
+                SupplierInfo = new EshopSupplier
+                {
+                    Name = string.Empty,
+                    Active = 1
+                },
+                SupplierLangs = new List<EshopSupplierLang>(),
+                SupplierShop = new List<EshopSupplierShop>()
+            };
+
+        if (_selectedShopId.HasValue)
+        {
+            model.SupplierShop.Add(new EshopSupplierShop
+                {
+                    IdShop = _selectedShopId.Value
+                });
+        }
+
+        var parameters = new DialogParameters<EditSupplierDialog>
+        {
+            { x => x.Model, model }
+        };
+
+        var dialog = await DialogService.ShowAsync<EditSupplierDialog>("Add supplier", parameters);
+        var result = await dialog.Result;
+
+        if (!result.Canceled)
+            await ReloadDataAsync();
+    }
+
+    private async Task EditSupplierAsync(Supplier supplier)
+    {
+        var model = CloneSupplier(supplier);
+
+        var parameters = new DialogParameters<EditSupplierDialog>
+        {
+            { x => x.Model, model }
+        };
+
+        var dialog = await DialogService.ShowAsync<EditSupplierDialog>("Edit supplier", parameters);
+        var result = await dialog.Result;
+
+        if (!result.Canceled)
+            await ReloadDataAsync();
+    }
+
+    private async Task DeleteSupplierAsync(Supplier supplier)
+    {
+        bool? confirmed = await DialogService.ShowMessageBoxAsync(
+            "Delete supplier",
+            $"Do you really want to delete supplier '{supplier.SupplierInfo?.Name}'?",
+            yesText: "Delete",
+            cancelText: "Cancel");
+
+        if (confirmed != true)
+            return;
+
+        try
+        {
+            await SupplierService.DeleteAsync(supplier.SupplierInfo.IdSupplier);
+            Snackbar.Add("Supplier removed.", Severity.Success);
+            await ReloadDataAsync();
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add($"Delete failed: {ex.Message}", Severity.Error);
+        }
+    }
+
+    private static Manufacturer CloneManufacturer(Manufacturer source)
+    {
+        return new Manufacturer
+            {
+                ManufacturerInfo = new EshopManufacturer
+                {
+                    IdManufacturer = source.ManufacturerInfo.IdManufacturer,
+                    Name = source.ManufacturerInfo.Name,
+                    DateAdd = source.ManufacturerInfo.DateAdd,
+                    DateUpd = source.ManufacturerInfo.DateUpd,
+                    Active = source.ManufacturerInfo.Active
+                },
+                ManufacturerLangs = source.ManufacturerLangs?
+                    .Select(x => new EshopManufacturerLang
+                    {
+                        IdManufacturer = x.IdManufacturer,
+                        IdLang = x.IdLang,
+                        Description = x.Description,
+                        ShortDescription = x.ShortDescription,
+                        MetaTitle = x.MetaTitle,
+                        MetaDescription = x.MetaDescription
+                    })
+                    .ToList() ?? new List<EshopManufacturerLang>(),
+                ManaufacturerShops = source.ManaufacturerShops?
+                    .Select(x => new EshopManufacturerShop
+                    {
+                        IdManufacturer = x.IdManufacturer,
+                        IdShop = x.IdShop
+                    })
+                    .ToList() ?? new List<EshopManufacturerShop>()
+            };
+    }
+
+    private static Supplier CloneSupplier(Supplier source)
+    {
+        return new Supplier
+            {
+                SupplierInfo = new EshopSupplier
+                {
+                    IdSupplier = source.SupplierInfo.IdSupplier,
+                    Name = source.SupplierInfo.Name,
+                    DateAdd = source.SupplierInfo.DateAdd,
+                    DateUpd = source.SupplierInfo.DateUpd,
+                    Active = source.SupplierInfo.Active
+                },
+                SupplierLangs = source.SupplierLangs?
+                    .Select(x => new EshopSupplierLang
+                    {
+                        IdSupplier = x.IdSupplier,
+                        IdLang = x.IdLang,
+                        Description = x.Description,
+                        MetaTitle = x.MetaTitle,
+                        MetaDescription = x.MetaDescription
+                    })
+                    .ToList() ?? new List<EshopSupplierLang>(),
+                SupplierShop = source.SupplierShop?
+                    .Select(x => new EshopSupplierShop
+                    {
+                        IdSupplier = x.IdSupplier,
+                        IdShop = x.IdShop
+                    })
+                    .ToList() ?? new List<EshopSupplierShop>()
+            };
+    }
+}

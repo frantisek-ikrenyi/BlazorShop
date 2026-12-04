@@ -1,0 +1,11 @@
+/* CSS for CapabilityCard component */
+.capability-card {
+    height: 100%;
+    border-radius: 16px;
+    transition: transform 160ms ease, box-shadow 160ms ease;
+}
+
+    .capability-card:hover {
+        transform: translateY(-4px);
+        box-shadow: 0 12px 30px rgba(0, 0, 0, 0.12);
+    }

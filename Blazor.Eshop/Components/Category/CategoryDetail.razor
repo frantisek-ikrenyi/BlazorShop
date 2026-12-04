@@ -1,0 +1,145 @@
+﻿@page "/categories/{category_id}"
+@using Blazor.Eshop.Components.Product
+@using Blazor.Eshop.Shared
+@using Blazor.Eshop.Components.Pages.Slider
+@using Blazor.Shop.Services.Interfaces.Product
+@using Blazor.Shop.Model.LogicalEntities
+@using System.Globalization
+@using Blazor.Shop.Model.Db.Models
+@using Blazor.Shop.Services.Interfaces.Language
+@using Blazor.Shop.Services.Interfaces.Category
+@using Blazor.Shop.Services.Interfaces.Cart
+
+@inject ShopContextService ShopContextService
+@inject NavigationManager NavigationManager
+@inject ISnackbar Snackbar
+@inject IProductService ProductService
+@inject ILanguageService LanguageService
+@inject ICategoryService CategoryService;
+@inject ICartService CartService;
+
+
+<MudMainContent Style="background-color: lightblue;">
+    <MudContainer MaxWidth="MaxWidth.Large" Class="py-6">
+        <MudPaper Class="content-paper pa-6" Elevation="1">
+    <MudContainer>
+@intro
+    </MudContainer>
+<MudContainer>
+ @if (products?.Any() == true)
+{
+    <MudGrid Spacing="3" AlignItems="AlignItems.Stretch">
+        @foreach (var prod in products)
+        {
+            <MudItem xs="12"
+                     sm="6"
+                     md="4"
+                     lg="3"
+                     Class="product-grid-item">
+
+                <div class="product-item-wrapper">
+                    <ProductItem Product="@prod"
+                                 LanguageId="@LangId"
+                                 CurrencyCode="GBP"
+                                 Languages="languages"
+                                 ImageUrl="@GetProductImageUrl(prod)"
+                                 OnProductSelected="OpenProduct"
+                                 OnAddToCart="AddToCart" />
+                </div>
+            </MudItem>
+        }
+    </MudGrid>
+}
+    </MudContainer>
+<MudContainer>
+@additional
+    </MudContainer>
+</MudPaper>
+    </MudContainer>
+    </MudMainContent>
+@code {
+    [Parameter]
+    public string category_id { get; set; }
+
+    Category category { get; set; }
+
+    EshopCategoryLang CategoryLang { get; set; }
+
+    List<Language> languages { get; set; }
+
+    public string Language = "en";
+
+    public int LangId = 1;
+
+    MarkupString intro;
+
+    MarkupString additional;
+
+    List<Product> products { get; set; }
+
+    private CancellationTokenSource? _loadCancellationTokenSource;
+
+    private static string? GetProductImageUrl(Product product)
+    {
+        var img = product.eshopImages.FirstOrDefault(t => t.eshopImage.Cover == 1);
+        if (img is null)
+        {
+            img = product.eshopImages.FirstOrDefault();
+        }
+
+        var imageData = img != null ? img.eshopEshopImage.Data : "";
+
+        if (string.IsNullOrWhiteSpace(imageData))
+            return null;
+
+        // EshopEshopImageDatum.Data contains raw Base64 data.
+        return $"data:image/jpeg;base64,{imageData}";
+    }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        await OnInitializedAsync();
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        category = await CategoryService.GetCategory((long)Int32.Parse(category_id));
+        languages = (await LanguageService.GetLanguages().ConfigureAwait(false)).ToList();
+
+        Language = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName.ToLower();
+
+        if (Language is null)
+        {
+            Language = "en";
+        }
+
+        _loadCancellationTokenSource?.Cancel();
+        _loadCancellationTokenSource?.Dispose();
+        _loadCancellationTokenSource = new CancellationTokenSource();
+
+        var cancellationToken =
+                    _loadCancellationTokenSource.Token;
+        products = await ProductService.GetProductsForCategory(category.CategoryInfo.IdCategory, cancellationToken);
+
+        LangId = languages.FirstOrDefault(t => t.Lang.IsoCode.ToLower() == Language).Lang.IdLang;
+        CategoryLang = category.CategoryLangs.FirstOrDefault(t => t.IdLang == LangId && t.IdCategory == category.CategoryInfo.IdCategory);
+        intro = new MarkupString(CategoryLang.Description);
+        additional = new MarkupString(CategoryLang.AdditionalDescription);
+    }
+
+    private void OpenProduct(Product product)
+    {
+        NavigationManager.NavigateTo(
+            $"/product/{product.EshopProduct.IdProduct}");
+    }
+
+    private async Task AddToCart(Product product)
+    {
+        Cart cart = new Cart();
+        cart.CartInfo = new EshopCart();
+        cart.CartInfo.IdCart = Guid.NewGuid().ToString();
+        cart.CartInfo.DateAdd = DateTime.Now;
+        cart.CartInfo.DateUpd = DateTime.Now;
+        var res = await CartService.InsertAsync(cart);
+    }
+}

@@ -1,0 +1,104 @@
+﻿@using Blazor.Shop.Admin.Data
+@inject Blazored.SessionStorage.ISessionStorageService sessionStorage
+@inject NavigationManager NavigationManager
+@inject StateContainer StateContainer
+
+<table>
+    <tr>
+        <td><img src="blazor_shop.png" /></td>
+        <td style="background-color: #18a9c9;">
+            Version: @Version &nbsp;&nbsp;
+        </td>
+        <td style="background-color: #18a9c9;">
+            <Blazor.Shop.Admin.Components.Search.SearchBox OnSearch="SearchAdmin"></Blazor.Shop.Admin.Components.Search.SearchBox>
+        </td>
+        <td style="width:150px; background-color: #18a9c9;;">
+            &nbsp;
+        </td>
+        <td style="background-color: #18a9c9;">
+            <MudMenu Label="BlazorShop" Color="Color.Dark" Size="Size.Large" Variant="Variant.Text">
+                <MudMenuItem Label="About" OnClick="VersionShow" />
+                <MudMenuItem Label="Help" />
+                <MudMenuItem Label="Go To Store" />
+            </MudMenu>
+        </td>
+        <td style="width:150px; background-color: #18a9c9;;">
+            &nbsp;
+        </td>
+        <td style="background-color: #18a9c9;">
+            <MudMenu Label="@UserName" Color="Color.Dark" Size="Size.Medium" Variant="Variant.Text">
+                <MudMenuItem Label="Profile" OnClick="NavigateProfile"></MudMenuItem>
+                <MudMenuItem Label="Sign out" OnClick="NavigateSignOut"></MudMenuItem>
+            </MudMenu>
+
+        </td>
+        <td style="width:150px;background-color: #18a9c9;">
+            &nbsp;
+        </td>
+    </tr>
+</table>
+<MudPopover Open="@_openVersion" Fixed="true" Class="px-4 pt-4">
+    <div class="d-flex flex-column">
+        <MudText>Blazor Shop</MudText>
+        <br />
+        <MudText>eCommerce Solution based on Prestashop version 9.0.0</MudText>
+        <br />
+        <MudText>Version Information: @Version, Release 1.0.0 March 2027</MudText>
+        <br />
+        <MudText>Programmed by: František Ikrényi 2027</MudText>
+        <br />
+        <a href="https://opensource.org/license/osl-3.0.php">License Information</a>
+        <br/>
+        <MudButton OnClick="@ToggleOpen" Class="ml-auto mr-n3 mb-1" Color="Color.Dark">Close</MudButton>
+    </div>
+</MudPopover>
+@code {
+
+    [Parameter]
+    public string? UserName { get; set; }
+
+    public String Version = "1.0.0";
+
+    public bool _openVersion { get; set; }
+    async Task VersionShow()
+    {
+        _openVersion = true;
+    }
+
+    async Task ToggleOpen()
+    {
+        _openVersion = false;
+    }
+
+    async Task About()
+    {
+        NavigationManager.NavigateTo("/Account/Profile", true);
+    }
+
+    async Task Help()
+    {
+        NavigationManager.NavigateTo("/Logout", true);
+    }
+
+    async Task GoToStore()
+    {
+        NavigationManager.NavigateTo("/searchresult", true);
+    }
+
+
+    async Task NavigateProfile()
+    {
+        NavigationManager.NavigateTo("/Account/Profile", true);
+    }
+
+    async Task NavigateSignOut()
+    {
+        NavigationManager.NavigateTo("/Logout", true);
+    }
+
+    async Task SearchAdmin(string searchTerm)
+    {
+        NavigationManager.NavigateTo("/searchresult", true);
+    }
+}
+

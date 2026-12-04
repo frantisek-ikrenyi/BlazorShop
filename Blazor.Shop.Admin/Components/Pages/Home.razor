@@ -1,0 +1,282 @@
+﻿@page "/"
+@using MudBlazor
+
+<PageTitle>Blazor Shop Administration</PageTitle>
+<MudContainer MaxWidth="MaxWidth.ExtraLarge" Class="home-page py-8">
+    <!-- Hero section -->
+    <MudPaper Elevation="0" Class="hero-section pa-8 pa-md-12 mb-8">
+        <MudGrid AlignItems="AlignItems.Center">
+            <MudItem xs="12" md="7">
+                <MudChip T="string"
+                         Color="Color.Info"
+                         Variant="Variant.Filled"
+                         Icon="@Icons.Material.Filled.Store"
+                         Class="mb-4">
+                    Blazor Shop Administration
+                </MudChip>
+
+                <MudText Typo="Typo.h2" Class="hero-title mb-4">
+                    Manage your online shop from one place
+                </MudText>
+
+                <MudText Typo="Typo.h6" Class="hero-description mb-6">
+                    Edit products, categories, orders, customers and homepage
+                    content through a modern administration interface built
+                    with Blazor and MudBlazor.
+                </MudText>
+
+                <MudStack Row="true" Spacing="2" Class="flex-wrap">
+                    <MudButton Variant="Variant.Filled"
+                               Color="Color.Primary"
+                               Size="Size.Large"
+                               StartIcon="@Icons.Material.Filled.Inventory2"
+                               Href="/products">
+                        Manage products
+                    </MudButton>
+
+                    <MudButton Variant="Variant.Outlined"
+                               Color="Color.Primary"
+                               Size="Size.Large"
+                               StartIcon="@Icons.Material.Filled.ViewCarousel"
+                               Href="/home-page-sliders">
+                        Edit homepage
+                    </MudButton>
+                </MudStack>
+            </MudItem>
+
+            <MudItem xs="12" md="5" Class="d-flex justify-center mt-8 mt-md-0">
+                <div class="hero-icon-container">
+                    <MudIcon Icon="@Icons.Material.Filled.Storefront"
+                             Color="Color.Primary"
+                             Class="hero-icon" />
+                </div>
+            </MudItem>
+        </MudGrid>
+    </MudPaper>
+
+    <!-- Capabilities -->
+    <MudText Typo="Typo.h4" Align="Align.Center" Class="mb-2">
+        Shop editing capabilities
+    </MudText>
+
+    <MudText Typo="Typo.body1"
+             Align="Align.Center"
+             Color="Color.Secondary"
+             Class="section-description mb-8">
+        Maintain the essential parts of your shop using a responsive,
+        component-based administration interface.
+    </MudText>
+
+    <MudGrid Spacing="4" Class="mb-10">
+
+        <MudItem xs="12" sm="6" lg="4">
+            <CapabilityCard Icon="@Icons.Material.Filled.Inventory2"
+                            Title="Products and catalog"
+                            Description="Edit products, prices, descriptions, images, manufacturers, suppliers and product availability." />
+        </MudItem>
+
+        <MudItem xs="12" sm="6" lg="4">
+            <CapabilityCard Icon="@Icons.Material.Filled.Category"
+                            Title="Categories"
+                            Description="Organize products into multilingual categories and manage their hierarchy, visibility and presentation." />
+        </MudItem>
+
+        <MudItem xs="12" sm="6" lg="4">
+            <CapabilityCard Icon="@Icons.Material.Filled.ViewCarousel"
+                            Title="Homepage content"
+                            Description="Manage homepage sliders, banners, promotional images, links and language-specific content." />
+        </MudItem>
+
+        <MudItem xs="12" sm="6" lg="4">
+            <CapabilityCard Icon="@Icons.Material.Filled.ReceiptLong"
+                            Title="Orders"
+                            Description="Review customer orders, payment information, delivery details and order status history." />
+        </MudItem>
+
+        <MudItem xs="12" sm="6" lg="4">
+            <CapabilityCard Icon="@Icons.Material.Filled.People"
+                            Title="Customers"
+                            Description="View customer accounts, addresses, preferences and their previous orders." />
+        </MudItem>
+
+        <MudItem xs="12" sm="6" lg="4">
+            <CapabilityCard Icon="@Icons.Material.Filled.Translate"
+                            Title="Languages and shops"
+                            Description="Maintain translated content and manage data separately for individual shops and languages." />
+        </MudItem>
+
+    </MudGrid>
+
+    <!-- PrestaShop compatibility -->
+    <MudPaper Elevation="2" Class="integration-section pa-6 pa-md-8 mb-8">
+        <MudGrid AlignItems="AlignItems.Center">
+            <MudItem xs="12" md="7">
+                <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="2" Class="mb-4">
+                    <MudAvatar Color="Color.Primary"
+                               Variant="Variant.Filled"
+                               Size="Size.Large">
+                        <MudIcon Icon="@Icons.Material.Filled.SyncAlt" />
+                    </MudAvatar>
+
+                    <MudText Typo="Typo.h4">
+                        PrestaShop compatible
+                    </MudText>
+                </MudStack>
+
+                <MudText Typo="Typo.body1" Class="mb-4">
+                    Blazor Shop can work with an existing PrestaShop data model,
+                    allowing a modern Blazor administration interface to be used
+                    with established PrestaShop shop data.
+                </MudText>
+
+                <MudList T="string" Dense="true">
+                    <MudListItem T="string"
+                                 Icon="@Icons.Material.Filled.CheckCircle"
+                                 IconColor="Color.Success">
+                        Support for PrestaShop product and category structures
+                    </MudListItem>
+
+                    <MudListItem T="string"
+                                 Icon="@Icons.Material.Filled.CheckCircle"
+                                 IconColor="Color.Success">
+                        Multishop and multilingual data management
+                    </MudListItem>
+
+                    <MudListItem T="string"
+                                 Icon="@Icons.Material.Filled.CheckCircle"
+                                 IconColor="Color.Success">
+                        Existing PrestaShop data can be preserved
+                    </MudListItem>
+
+                    <MudListItem T="string"
+                                 Icon="@Icons.Material.Filled.CheckCircle"
+                                 IconColor="Color.Success">
+                        Extendable through Blazor services and EF Core
+                    </MudListItem>
+                </MudList>
+            </MudItem>
+
+            <MudItem xs="12" md="5" Class="mt-6 mt-md-0">
+                <MudPaper Outlined="true" Class="pa-5 compatibility-panel">
+                    <MudText Typo="Typo.overline" Color="Color.Secondary">
+                        Integration
+                    </MudText>
+
+                    <MudText Typo="Typo.h5" Class="mb-3">
+                        PrestaShop data model
+                    </MudText>
+
+                    <MudProgressLinear Color="Color.Primary"
+                                       Value="100"
+                                       Rounded="true"
+                                       Class="mb-4" />
+
+                    <MudChip T="string"
+                             Color="Color.Success"
+                             Variant="Variant.Outlined"
+                             Icon="@Icons.Material.Filled.Verified">
+                        Compatible
+                    </MudChip>
+                </MudPaper>
+            </MudItem>
+        </MudGrid>
+    </MudPaper>
+
+    <!-- Database support -->
+    <MudText Typo="Typo.h4" Align="Align.Center" Class="mb-2">
+        Multiple database providers
+    </MudText>
+
+    <MudText Typo="Typo.body1"
+             Align="Align.Center"
+             Color="Color.Secondary"
+             Class="section-description mb-8">
+        The EF Core data layer can be configured for either SQL Server or MySQL.
+    </MudText>
+
+    <MudGrid Spacing="4" Justify="Justify.Center">
+
+        <MudItem xs="12" sm="6" md="5">
+            <MudCard Class="database-card" Elevation="2">
+                <MudCardContent>
+                    <MudAvatar Color="Color.Info"
+                               Variant="Variant.Filled"
+                               Size="Size.Large"
+                               Class="mb-4">
+                        <MudIcon Icon="@Icons.Material.Filled.Storage" />
+                    </MudAvatar>
+
+                    <MudText Typo="Typo.h5" Class="mb-2">
+                        Microsoft SQL Server
+                    </MudText>
+
+                    <MudText Typo="Typo.body2" Color="Color.Secondary">
+                        Suitable for Windows and enterprise environments,
+                        including deployments hosted with IIS.
+                    </MudText>
+                </MudCardContent>
+
+                <MudCardActions>
+                    <MudChip T="string"
+                             Size="Size.Small"
+                             Color="Color.Success"
+                             Variant="Variant.Outlined">
+                        Supported
+                    </MudChip>
+
+                    <MudChip T="string"
+                             Size="Size.Small"
+                             Variant="Variant.Outlined">
+                        EF Core
+                    </MudChip>
+                </MudCardActions>
+            </MudCard>
+        </MudItem>
+
+        <MudItem xs="12" sm="6" md="5">
+            <MudCard Class="database-card" Elevation="2">
+                <MudCardContent>
+                    <MudAvatar Color="Color.Warning"
+                               Variant="Variant.Filled"
+                               Size="Size.Large"
+                               Class="mb-4">
+                        <MudIcon Icon="@Icons.Material.Filled.Storage" />
+                    </MudAvatar>
+
+                    <MudText Typo="Typo.h5" Class="mb-2">
+                        MySQL
+                    </MudText>
+
+                    <MudText Typo="Typo.body2" Color="Color.Secondary">
+                        Provides direct compatibility with databases commonly
+                        used by PrestaShop installations.
+                    </MudText>
+                </MudCardContent>
+
+                <MudCardActions>
+                    <MudChip T="string"
+                             Size="Size.Small"
+                             Color="Color.Success"
+                             Variant="Variant.Outlined">
+                        Supported
+                    </MudChip>
+
+                    <MudChip T="string"
+                             Size="Size.Small"
+                             Variant="Variant.Outlined">
+                        Pomelo
+                    </MudChip>
+                </MudCardActions>
+            </MudCard>
+        </MudItem>
+
+    </MudGrid>
+
+    <MudDivider Class="my-10" />
+
+    <MudText Typo="Typo.body2"
+             Align="Align.Center"
+             Color="Color.Secondary">
+        Blazor Shop · Built with ASP.NET Core, Blazor, MudBlazor and Entity Framework Core
+    </MudText>
+</MudContainer>

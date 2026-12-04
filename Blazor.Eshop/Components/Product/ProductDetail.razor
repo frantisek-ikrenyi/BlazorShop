@@ -1,0 +1,276 @@
+﻿@page "/product/{ProductId:long}"
+@using System.Globalization
+@using Microsoft.Extensions.Localization
+@using Blazor.Shop.Model.LogicalEntities
+@using Blazor.Shop.Services.Interfaces.Product
+@using Microsoft.AspNetCore.Components
+@using Microsoft.Extensions.Logging
+@using Blazor.Shop.Services.Interfaces.Language
+@using MudBlazor
+@implements IDisposable
+@inject IProductService ProductService
+@inject ILanguageService LanguageService
+@inject ILogger<ProductDetail> Logger
+@inject IStringLocalizer<Messages> L
+
+<PageTitle>@ProductName</PageTitle>
+
+<MudContainer MaxWidth="MaxWidth.Large" Class="py-6">
+    @if (_loading)
+    {
+        <div class="d-flex justify-center pa-8" role="status" aria-label="Loading product">
+            <MudProgressCircular Indeterminate="true" Color="Color.Primary" />
+        </div>
+    }
+    else if (_loadFailed)
+    {
+        <MudAlert Severity="Severity.Error" Class="mb-4">Unable to load this product.</MudAlert>
+        <MudButton Variant="Variant.Outlined" OnClick="LoadAsync">Retry</MudButton>
+    }
+    else if (_product is null)
+    {
+        <MudAlert Severity="Severity.Info">Product not found.</MudAlert>
+    }
+    else
+    {
+        <MudGrid Spacing="4">
+            <MudItem xs="12" md="6">
+                <ProductImages @key="ProductId"
+                               ProductId="@ProductId"
+                               ProductName="@ProductName"
+                               ImageUrl="@ResolveImageUrl" />
+            </MudItem>
+            <MudItem xs="12" md="6">
+                <MudPaper Elevation="0" Class="pa-4">
+                    <MudText Typo="Typo.h4" HtmlTag="h1" Class="mb-3">@ProductName</MudText>
+                    <MudText Typo="Typo.caption">Product ID: @ProductId</MudText>
+                    <MudText Typo="Typo.h5" Color="Color.Primary" Class="my-4">@FormattedPrice</MudText>
+                    <MudText Typo="Typo.caption">Catalogue base price; taxes and shipping are calculated separately.</MudText>
+
+                    @if (!string.IsNullOrWhiteSpace(ShortDescription))
+                    {
+                        <div class="product-detail-content my-4">@((MarkupString)ShortDescription)</div>
+                    }
+
+                    <MudDivider Class="my-4" />
+                    <MudNumericField T="int" Label="Quantity" @bind-Value="_quantity"
+                                     Min="1" Max="999" Variant="Variant.Outlined" Class="mb-4" />
+                    <MudButton Variant="Variant.Filled" Color="Color.Primary"
+                               FullWidth="true" Disabled="@(_adding || !OnAddToCart.HasDelegate)"
+                               OnClick="AddToCartAsync">
+                        @(_adding ? "Adding…" : "Add to cart")
+                    </MudButton>
+                    @if (!OnAddToCart.HasDelegate)
+                    {
+                        <MudText Typo="Typo.caption" Class="mt-2">Online ordering is not configured.</MudText>
+                    }
+                    @if (_cartError is not null)
+                    {
+                        <MudAlert Severity="Severity.Error" Class="mt-3">@_cartError</MudAlert>
+                    }
+                </MudPaper>
+            </MudItem>
+            <MudItem xs="12">
+                <MudPaper Elevation="0" Outlined="true" Class="pa-5 mt-4">
+                   <MudTabs Elevation="1"
+                         Rounded="true"
+                         ApplyEffectsToContainer="true"
+                         PanelClass="pa-4"
+                         Class="mt-6">
+
+                        <MudTabPanel Text="@L["Description"]">
+                            @((MarkupString)(Description ?? string.Empty))
+                        </MudTabPanel>
+
+                        @foreach (var tab in (pTabs ?? new List<ProductTab>())
+                            .Where(t => t.productTab != null)
+                            .OrderBy(t => t.productTab.Position))
+                        {
+                            var translation = tab.productTabLangs?
+                                .FirstOrDefault(l => l.LangId == LanguageId);
+
+                            var title = !string.IsNullOrWhiteSpace(translation?.Title)
+                                ? translation.Title
+                                : tab.productTab.Name;
+
+                            <MudTabPanel @key="tab.productTab.Id" Text="@title">
+                                @((MarkupString)(translation?.Text ?? string.Empty))
+                            </MudTabPanel>
+                        }
+                    </MudTabs>
+                </MudPaper>
+            </MudItem>
+        </MudGrid>
+    }
+</MudContainer>
+
+<style>
+    .product-detail-content {
+        overflow-wrap: anywhere;
+        line-height: 1.7;
+    }
+
+        .product-detail-content img {
+            max-width: 100%;
+            height: auto;
+        }
+
+        .product-detail-content table {
+            display: block;
+            max-width: 100%;
+            overflow-x: auto;
+        }
+</style>
+
+
+    @code {
+    [Parameter] public long ProductId { get; set; }
+    List<Language> languages { get; set; }
+    public string Language = "en";
+
+    // Replace this query-string language selection with your ShopContext if needed.
+    [SupplyParameterFromQuery(Name = "lang")] public long? LanguageId { get; set; }
+    [Parameter] public string CurrencyCode { get; set; } = "GBP";
+
+    // Optional when this page is embedded as a component.
+    [Parameter] public Func<ProductImage, string>? ImageUrl { get; set; }
+    [Parameter] public EventCallback<(Product Product, int Quantity)> OnAddToCart { get; set; }
+
+    private Product? _product;
+    private CancellationTokenSource? _request;
+    private bool _loading;
+    private bool _loadFailed;
+    private bool _disposed;
+    private bool _adding;
+    private int _quantity = 1;
+    private string? _cartError;
+
+    // Assumes the standard PrestaShop language fields in your EF model:
+    // IdLang, Name, DescriptionShort, Description.
+    private string ProductName =>
+        _product?.eshopProductLangs?
+            .FirstOrDefault(x => x.IdLang == LanguageId)?.Name
+        ?? _product?.eshopProductLangs?.FirstOrDefault()?.Name
+        ?? "Product";
+
+    private string ShortDescription =>
+        _product?.eshopProductLangs?
+            .FirstOrDefault(x => x.IdLang == LanguageId)?.DescriptionShort
+        ?? _product?.eshopProductLangs?.FirstOrDefault()?.DescriptionShort
+        ?? string.Empty;
+
+    private string Description =>
+        _product?.eshopProductLangs?
+            .FirstOrDefault(x => x.IdLang == LanguageId)?.Description
+        ?? _product?.eshopProductLangs?.FirstOrDefault()?.Description
+        ?? string.Empty;
+
+    // Raw catalogue price, with no currency conversion or pricing-rule evaluation.
+    private string FormattedPrice =>
+        $"{CurrencyCode} {_product?.EshopProduct?.Price.ToString("N2", CultureInfo.CurrentCulture)}";
+
+    List<ProductTab> pTabs { get; set; }
+    protected override Task OnParametersSetAsync() => LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        _request?.Cancel();
+        Language = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName.ToLower();
+        languages = (await LanguageService.GetLanguages()).ToList();
+
+          if (Language is null)
+        {
+            Language = "en";
+        }
+
+        LanguageId = languages.FirstOrDefault(t => t.Lang.IsoCode.ToLower() == Language).Lang.IdLang;
+
+        var request = new CancellationTokenSource();
+        _request = request;
+        var productId = ProductId;
+        _loading = true;
+        _loadFailed = false;
+        _product = null;
+        _quantity = 1;
+        _cartError = null;
+
+        try
+        {
+            if (productId <= 0)
+                return;
+
+            var product = await ProductService.GetProductAsync(productId, request.Token);
+            pTabs = product.productTabs;
+            if (!_disposed && !request.IsCancellationRequested && ReferenceEquals(_request, request))
+                _product = product;
+        }
+        catch (OperationCanceledException) when (request.IsCancellationRequested)
+        {
+        }
+        catch (Exception ex)
+        {
+            if (!_disposed && ReferenceEquals(_request, request))
+            {
+                _loadFailed = true;
+                Logger.LogError(ex, "Unable to load product {ProductId}", productId);
+            }
+        }
+        finally
+        {
+            if (ReferenceEquals(_request, request))
+            {
+                _loading = false;
+                _request = null;
+            }
+            request.Dispose();
+        }
+    }
+
+    private string ResolveImageUrl(ProductImage image)
+    {
+        if (ImageUrl is not null)
+            return ImageUrl(image);
+
+        // Default: standard PrestaShop image files under wwwroot/img/p.
+        // Replace this method with your existing image URL/base64 resolver
+        // if your shop stores images in the database or serves them via an API.
+        var imageData = image.eshopEshopImage.Data;
+        return $"data:image/jpeg;base64,{imageData}";
+    }
+
+    private async Task AddToCartAsync()
+    {
+        if (_product is null || _adding || !OnAddToCart.HasDelegate)
+            return;
+
+        if (_quantity < 1 || _quantity > 999)
+        {
+            _cartError = "Choose a quantity between 1 and 999.";
+            return;
+        }
+
+        _adding = true;
+        _cartError = null;
+        try
+        {
+            // For a routed page, replace this callback with your cart service.
+            await OnAddToCart.InvokeAsync((_product, _quantity));
+        }
+        catch (Exception ex)
+        {
+            _cartError = "Unable to add the product to your cart. Please try again.";
+            Logger.LogError(ex, "Unable to add product to cart");
+        }
+        finally
+        {
+            _adding = false;
+        }
+    }
+
+    public void Dispose()
+    {
+        _disposed = true;
+        _request?.Cancel();
+    }
+}
+

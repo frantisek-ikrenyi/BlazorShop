@@ -1,0 +1,39 @@
+﻿@using MudBlazor
+
+<MudPaper Class="pa-4">
+    <MudText Typo="Typo.h6" Class="mb-3">Languages</MudText>
+
+    <MudStack Row="true" Spacing="2" Wrap="Wrap.Wrap">
+        @foreach (var lang in Langs ?? [])
+        {
+            <MudTooltip Text="@lang.Lang.Name">
+                <MudButton Variant="Variant.Outlined"
+                           Color="@(SelectedLanguage == lang.Lang.IsoCode ? Color.Primary : Color.Default)"
+                           OnClick="@(() => SelectLanguage(lang.Lang.IsoCode))"
+                           Class="language-flag-button">
+
+                    <img class="flag" src="@GetImageSource(lang)" alt="@lang.Lang.Name" />
+                    <span class="ml-2">@lang.Lang.IsoCode.ToUpper()</span>
+
+                </MudButton>
+            </MudTooltip>
+        }
+    </MudStack>
+</MudPaper>
+
+@code {
+    [Parameter]
+    public List<Shop.Model.LogicalEntities.Language> Langs { get; set; } = new();
+
+    private string SelectedLanguage = "en";
+
+    private void SelectLanguage(string code)
+    {
+        SelectedLanguage = code;
+    }
+
+    private string GetImageSource(Shop.Model.LogicalEntities.Language lang)
+    {
+        return $"/img/flags/{lang.Lang.IsoCode}.jpg";
+    }
+}

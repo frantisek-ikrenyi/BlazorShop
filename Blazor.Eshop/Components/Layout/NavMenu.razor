@@ -1,0 +1,183 @@
+﻿
+@using Blazor.Eshop.Components.NavLink
+@using Blazor.Shop.Services.Interfaces.Language
+@using Microsoft.Extensions.Localization
+@using MudBlazor
+@using System.Globalization
+@using Blazor.Shop.Model.LogicalEntities
+@using Blazor.Shop.Services.Interfaces.Category
+
+
+@inject NavigationManager NavigationManager
+@inject IStringLocalizer<Messages> L
+
+<MudPaper Class="sticky-menu px-4 py-2" Elevation="2">
+
+    <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="2">
+
+        <!-- Logo -->
+        <NavLink href="/" class="text-decoration-none">
+            <MudText Typo="Typo.h5">
+                E-Shop
+            </MudText>
+        </NavLink>
+
+        <!-- Search -->
+        <MudItem Class="flex-grow-1">
+            <Blazor.Eshop.Components.Search.Search OnSearch="SearchEShop" />
+        </MudItem>
+
+        <!-- Language -->
+        <Blazor.Eshop.Components.Languages.Languages Langs="languages" />
+
+        <!-- Login -->
+        <NavLink href="@GetLoginNavLink()">
+            @L["Login"]
+        </NavLink>
+
+        <!-- Register -->
+        <NavLink href="/Account/Register">
+            @L["Register"]
+        </NavLink>
+
+        <!-- Cart -->
+        <NavLink href="@GetCartNavLink()">
+
+            <MudBadge Content="@cartItems"
+                      Overlap="true"
+                      Color="Color.Error">
+
+                <MudIcon Icon="@Icons.Material.Filled.ShoppingCart" />
+
+            </MudBadge>
+
+        </NavLink>
+
+    </MudStack>
+
+</MudPaper>
+<MudPaper style="position: sticky; top: 0; z-index: 1100; color: white; background-image: linear-gradient(180deg, rgb(5, 39, 103) 0%, black 80%);" Class="px-4 py-2 top-menu-wrapper">
+
+    <MudStack Row="true" Spacing="3" AlignItems="AlignItems.Center">
+        <div class="category-dropdown">
+            <MudPaper style="color: white; background-image: linear-gradient(180deg, rgb(5, 39, 103) 0%, black 80%);" Class="category-dropdown-panel" Width="200px"
+                      Elevation="8">
+                <MudButton Variant="Variant.Filled"
+                           Color="Color.Primary"
+                           OnClick="@(() => _menuOpen = !_menuOpen)">
+                    @L["ProductCategories"]
+                </MudButton>
+                <MudPopover Open="@_menuOpen"
+                    AnchorOrigin="Origin.BottomLeft"
+                    TransformOrigin="Origin.TopLeft"
+                    OverflowBehavior="OverflowBehavior.FlipOnOpen"
+                    Paper="true"
+                    Elevation="9"
+                    Class="admin-menu-popover">
+                    <div class="admin-menu-panel" style="color: white; background-image: linear-gradient(180deg, rgb(5, 39, 103) 0%, black 80%);">
+                <MudNavMenu>
+                    <CategoryNavMenu Categories="categories"
+                                     CatDictionary="catDictionary"
+                                     CatExpanded="catExpanded"
+                                     CategoryName="GetCategoryName"
+                                     CategoryHref="GetCategoryHref" />
+                </MudNavMenu>
+                </div>
+                </MudPopover>
+            </MudPaper>
+            </div>
+        <MudNavLink Href="/">@L["Home"]</MudNavLink>
+        <MudNavLink Href="/blog">@L["Blog"]</MudNavLink>
+        <MudNavLink Href="/brands">@L["Brands"]</MudNavLink>
+        <MudNavLink Href="/contact">@L["Contact"]</MudNavLink>
+    </MudStack>
+
+</MudPaper>
+
+@code {
+    private bool _menuOpen;
+
+    public IEnumerable<Category> categories;
+    public Dictionary<Category, List<Category>> catDictionary;
+    public Dictionary<Category, bool> catExpanded;
+
+    public required ICategoryService _catService;
+
+    private string SelectedLanguage = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName.ToLower();
+    private Language langChosen = null;
+
+    public required ILanguageService _langService;
+
+    private string GetCategoryName(Category category)
+    {
+        return $"{category.CategoryLangs.FirstOrDefault(t => t.IdLang == langChosen.Lang.IdLang).Name}";
+    }
+
+    private string GetCategoryHref(Category category)
+    {
+        return $"/categories/{category.CategoryInfo.IdCategory}";
+    }
+
+    private bool collapseNavMenu = true;
+    private string? NavBarCssClass => collapseNavMenu ? null : "show";
+    private string? NavButtonCssClass => collapseNavMenu ? "collapsed" : null;
+    private int cartItems { get; set; }
+
+    List<Blazor.Shop.Model.LogicalEntities.Language> languages;
+
+    ILanguageService _languageService;
+
+
+    public NavMenu(ILanguageService languageService, ICategoryService categoryService)
+    {
+        _languageService = languageService;
+        _catService = categoryService;
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        CultureInfo.CurrentCulture = new CultureInfo("sk");
+        CultureInfo.CurrentUICulture = new CultureInfo("sk");
+        var langs = await _languageService.GetLanguages().ConfigureAwait(false);
+        languages = langs?.ToList();
+        categories = await _catService.GetCategories();
+        catDictionary = new Dictionary<Category, List<Category>>();
+        catExpanded = new Dictionary<Category, bool>();
+        foreach (var cat in categories)
+        {
+            catDictionary[cat] = new List<Category>();
+            catExpanded[cat] = false;
+            foreach (var child in categories)
+            {
+                if (child.CategoryInfo.IdParent == cat.CategoryInfo.IdCategory)
+                {
+                    catDictionary[cat].Add(child);
+                }
+            }
+        }
+        langChosen = languages.FirstOrDefault(t => t.Lang.IsoCode.ToLower() == SelectedLanguage);
+    }
+
+    private string GetLoginNavLink()
+    {
+        return "/Account/Login";
+    }
+
+    private void ToggleNavMenu()
+    {
+        collapseNavMenu = !collapseNavMenu;
+    }
+
+    private string GetCartNavLink()
+    {
+        return "cart";
+    }
+
+    async Task SearchEShop(string searchTerm)
+    {
+
+        NavigationManager.NavigateTo("/result", true);
+    }
+
+    private string User { get; set; }
+}

@@ -1,0 +1,363 @@
+﻿@page "/edit_category"
+@using Blazor.Shop.Admin.Data
+@using Blazor.Shop.Model.LogicalEntities
+@using Blazor.Shop.Services.Interfaces.Category
+@using Blazor.Shop.Services.Interfaces.Language
+@using Blazor.Shop.Services.Interfaces.Shop
+@using Blazor.Shop.Services.Interfaces.Group
+@rendermode InteractiveServer
+
+@inject NavigationManager NavigationManager
+
+<h3>Category</h3>
+<br/>
+<table>
+    <tr>
+        <td style="min-width:300px; max-width: 300px;">
+            <MudSelect @bind-Value="shopSelected" Label="Select Shop" HelperText="String" Placeholder="Please Select">
+                @foreach (var shop in DataShops)
+                {
+                    <MudSelectItem Value="@shop.ShopInfo.IdShop.ToString()">@shop.ShopInfo.Name</MudSelectItem>
+                }
+            </MudSelect>
+        </td>
+        <td>&nbsp;&nbsp;</td>
+        <td style="min-width:300px; max-width: 300px;">
+            <MudSelect T="String" Label="Select Language" ValueChanged="@OnLangChanged" HelperText="String" Value="langSelected" Placeholder="Please Select">
+                @foreach (var lang in DataLanguages)
+                {
+                    <MudSelectItem Value="@lang.Lang.IdLang.ToString()">@lang.Lang.Name</MudSelectItem>
+                }
+            </MudSelect>
+        </td>
+    </tr>
+</table>
+<MudTextField @bind-Value="@categoryName" Label="Name" HelperText="Name of category in chosen language" Variant="Variant.Outlined" />
+<br />
+<MudText>Description:</MudText>
+<HtmlEditor @ref="_editorDesc" Name="@CategoryDescriptionName" HtmlCode="@categoryDescription"></HtmlEditor>
+<MudText>Text that is usually displayed before list of products</MudText>
+<br/>
+<b>Placeholder for list of products</b>
+<br/>
+<MudText>Additional description:</MudText>
+<HtmlEditor @ref="_editorAdd" Name="@CategoryDescriptionName" HtmlCode="@categoryAdditionaldescription"></HtmlEditor>
+<MudText>Text that is usually displayed after the product list on category page. It's a good place to put longer SEO related content.</MudText>
+
+<MudCheckBox @bind-Value="@categoryEnabled">Enabled</MudCheckBox>
+<br/>
+<MudTextField Counter="255" @bind-Value="@metaTitle" Label="Meta title" HelperText="Meta title of category in selected language" Variant="Variant.Outlined" />
+<br/>
+Meta Description: <br/>
+<PanoramicData.Blazor.PDTextArea MaxLength="512" @ref="txtMetaDescription" Value="@metaDescription"></PanoramicData.Blazor.PDTextArea>
+<br />
+<MudTextField @bind-Value="@linkRewrite" Label="Friendly URL" HelperText="Url for category" Variant="Variant.Outlined" />
+<br />
+<MudSelect T="Int32" Label="Redirection when not displayed" HelperText="Redirection when not displayed" Value="@redirected" Placeholder="Please Select">
+    <MudSelectItem Value="@RedirectTo.Permanent_Redirection_301.ToValue()">@RedirectTo.Permanent_Redirection_301.ToString()</MudSelectItem>
+    <MudSelectItem Value="@RedirectTo.Temporary_Redirection_302.ToValue()">@RedirectTo.Temporary_Redirection_302.ToString()</MudSelectItem>
+    <MudSelectItem Value="@RedirectTo.No_Redirection_404.ToValue()">@RedirectTo.No_Redirection_404.ToString()</MudSelectItem>
+    <MudSelectItem Value="@RedirectTo.No_Redirection_410.ToValue()">@RedirectTo.No_Redirection_410.ToString()</MudSelectItem>
+</MudSelect>
+
+<br />
+Level Depth:
+<MudNumericField Value="@category.CategoryInfo.LevelDepth" ReadOnly="true"></MudNumericField>
+<br/>
+Group Access:
+
+<MudCheckBox T="bool?" ValueChanged="@OnAllSelected" Value="@allGroups">Select All Groups</MudCheckBox>
+
+@foreach(var group in DataGroups)
+{
+    <MudCheckBox Value="@selectedGroups[group]">@group.EshopGroupLangs.FirstOrDefault(t=>t.IdGroup == group.EshopGroup.IdGroup && t.IdLang.ToString() == langSelected).Name</MudCheckBox>
+}
+<br />
+<table>
+    <tr>
+        <td>
+            <MudButton OnClick="Cancel">Cancel</MudButton>
+        </td>
+        <td>
+            &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+        </td>
+        <td>
+            <MudButton OnClick="SaveCategory">Save</MudButton>
+        </td>
+    </tr>
+</table>
+
+@code {
+
+    PanoramicData.Blazor.PDTextArea? txtMetaDescription;
+
+    public void Cancel()
+    {
+        NavigationManager.NavigateTo("/Categories", true);
+    }
+
+    public async Task SaveCategory()
+    {
+
+        foreach (var lang in category.CategoryLangs)
+        {
+            if (catLangs.ContainsKey(lang.IdLang.ToString()) && this.langSelected != lang.IdLang.ToString())
+            {
+                var catLang = catLangs[lang.IdLang.ToString()];
+                category.CategoryLangs.FirstOrDefault(t => t.IdLang.ToString() == lang.IdLang.ToString()).Name = catLang.Name;
+                category.CategoryLangs.FirstOrDefault(t => t.IdLang.ToString() == lang.IdLang.ToString()).Description = catLang.Description;
+                category.CategoryLangs.FirstOrDefault(t => t.IdLang.ToString() == lang.IdLang.ToString()).AdditionalDescription = catLang.AdditionalDescription;
+                category.CategoryLangs.FirstOrDefault(t => t.IdLang.ToString() == lang.IdLang.ToString()).MetaTitle = catLang.MetaTitle;
+                category.CategoryLangs.FirstOrDefault(t => t.IdLang.ToString() == lang.IdLang.ToString()).MetaDescription = catLang.MetaDescription;
+                category.CategoryLangs.FirstOrDefault(t => t.IdLang.ToString() == lang.IdLang.ToString()).LinkRewrite = catLang.LinkRewrite;
+
+            }
+            else
+            {
+
+                category.CategoryLangs.FirstOrDefault(t => t.IdLang.ToString() == langSelected).Name = categoryName;
+                category.CategoryLangs.FirstOrDefault(t => t.IdLang.ToString() == langSelected).Description = _editorDesc.HtmlCode;
+                category.CategoryLangs.FirstOrDefault(t => t.IdLang.ToString() == langSelected).AdditionalDescription = _editorAdd.HtmlCode;
+                category.CategoryInfo.Active = categoryEnabled == true ? (byte)1 : (byte)0;
+                category.CategoryLangs.FirstOrDefault(t => t.IdLang.ToString() == langSelected).MetaTitle = metaTitle;
+                category.CategoryLangs.FirstOrDefault(t => t.IdLang.ToString() == langSelected).MetaDescription = txtMetaDescription.Value;
+                category.CategoryLangs.FirstOrDefault(t => t.IdLang.ToString() == langSelected).LinkRewrite = linkRewrite;
+                catLangs[lang.IdLang.ToString()] = category.CategoryLangs.FirstOrDefault(t => t.IdLang.ToString() == langSelected);
+            }
+        }
+
+        var parentCategory = await _catService.GetCategory(category.CategoryInfo.IdParent);
+
+        if(category.CategoryInfo.IdParent!=0)
+        {
+            category.CategoryInfo.LevelDepth = (byte) ((int)parentCategory.CategoryInfo.LevelDepth+1);
+        }
+
+        category.CategoryInfo.RedirectType = redirected.ToString();
+
+        foreach(var grp in DataGroups)
+        {
+            var grpInfo = category.GroupInfos.FirstOrDefault(testc => testc.IdGroup == grp.EshopGroup.IdGroup);
+            if(selectedGroups[grp])
+            {
+                if(grpInfo == null)
+                {
+                    category.GroupInfos.Add(new Model.Db.Models.EshopCategoryGroup() { IdCategory = category.CategoryInfo.IdCategory, IdGroup = grp.EshopGroup.IdGroup });
+                }
+            }
+            else
+            {
+                if(grpInfo != null)
+                {
+                    category.GroupInfos.Remove(grpInfo);
+                }
+            }
+        }
+        await _catService.SaveCategory(category);
+    }
+
+    private void OnAllSelected(bool? allSelected)
+    {
+        foreach(Group grp in DataGroups)
+        {
+            selectedGroups[grp] = allSelected.Value;
+        }
+        allGroups = allSelected;
+        StateHasChanged();
+    }
+
+    public bool IsCheckedGroup(Group group)
+    {
+        return category.GroupInfos.FirstOrDefault(t => t.IdGroup == group.EshopGroup.IdGroup) != null;
+    }
+
+    [SupplyParameterFromQuery]
+    public int IdCategory { get; set; }
+
+    public ICategoryService _catService { get; set; }
+    public IShopService _shopService { get; set; }
+    public ILanguageService _languageService { get; set; }
+    public IGroupService _groupService { get; set; }
+
+
+    public Dictionary<Group,bool> selectedGroups { get; set; }
+
+    private bool _isEditingDescription { get; set; }
+    HtmlEditor? _editorDesc;
+    HtmlEditor? _editorAdd;
+    public String shopSelected { get; set; }
+    public String langSelected { get; set; }
+
+    public List<Shop> DataShops { get; set; }
+    public List<Language> DataLanguages { get; set; }
+    public List<Group> DataGroups { get; set; }
+
+    public Category category { get; set; }
+
+    public bool? allGroups { get; set; }
+
+    public bool categoryEnabled { get; set; }
+
+    public string categoryDescription { get; set; }
+
+    public string categoryAdditionaldescription { get; set; }
+
+    public string categoryName { get; set; }
+
+    public string metaTitle { get; set; }
+
+    public string metaDescription { get; set; }
+
+    public string linkRewrite { get; set; }
+
+    public int redirected { get; set; }
+
+    public Dictionary<string,Model.Db.Models.EshopCategoryLang> catLangs{ get; set; }
+
+
+    public sealed class RedirectTo
+    {
+
+        private readonly String name;
+        private readonly int value;
+
+        public static readonly RedirectTo Permanent_Redirection_301 = new RedirectTo(1, "Permanent redirection (301)");
+        public static readonly RedirectTo Temporary_Redirection_302 = new RedirectTo(2, "Temporary redirection (302)");
+        public static readonly RedirectTo No_Redirection_404 = new RedirectTo(3, "No redirection (404), display error page");
+        public static readonly RedirectTo No_Redirection_410 = new RedirectTo(4, "No redirection (410), display error page");
+
+
+        private RedirectTo(int value, String name)
+        {
+            this.name = name;
+            this.value = value;
+        }
+
+        public int ToValue()
+        {
+            return value;
+        }
+
+        public override String ToString()
+        {
+            return name;
+        }
+
+    }
+
+    private void OnLangChanged(string lang)
+    {
+        if (category.CategoryInfo.IdCategory > 0)
+        {
+            var catLang = category.CategoryLangs.FirstOrDefault(t => t.IdLang.ToString() == lang);
+            categoryDescription = catLang.Description;
+            categoryAdditionaldescription = catLang.AdditionalDescription;
+            categoryName = catLang.Name;
+            metaTitle = catLang.MetaTitle;
+            metaDescription = catLang.MetaDescription;
+            linkRewrite = catLang.LinkRewrite;
+            catLangs[lang] = catLang;
+        }
+
+        langSelected = lang;
+
+        _editorDesc.HtmlCode = categoryDescription;
+        _editorAdd.HtmlCode = categoryAdditionaldescription;
+        _editorDesc.ShowPreview = false;
+        _editorAdd.ShowPreview = false;
+        _editorDesc.ShowHtml(false);
+        _editorAdd.ShowHtml(false);
+    }
+
+    public String CategoryDescriptionName
+    {
+        get
+        {
+            return "desc_" + category.CategoryInfo.IdCategory;
+        }
+    }
+
+    public CategoryDetail(ICategoryService catService, IShopService shopService, ILanguageService langService, IGroupService groupService)
+    {
+        _catService = catService;
+        _shopService = shopService;
+        _languageService = langService;
+        _groupService = groupService;
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        catLangs = new Dictionary<string, Model.Db.Models.EshopCategoryLang>();
+        if (IdCategory > 0)
+        {
+            category = await _catService.GetCategory((long)IdCategory);
+        }
+        else
+        {
+            category = await _catService.GetEmptyCategory();
+        }
+
+        var allShops = await _shopService.GetShops();
+        DataShops = new List<Shop>();
+        DataShops.AddRange(allShops);
+
+        var allLanguages = await _languageService.GetLanguages();
+        DataLanguages = new List<Language>();
+        DataLanguages.AddRange(allLanguages);
+
+        var allGroupList = await _groupService.GetAllGroups();
+        DataGroups = new List<Group>();
+        DataGroups.AddRange(allGroupList);
+
+        if(IdCategory == 0)
+        {
+            foreach (var shop in allShops)
+            {
+                category.CategoryShops.Add(new Model.Db.Models.EshopCategoryShop() { IdCategory = 0, IdShop = shop.ShopInfo.IdShop, Position = 0 });
+            }
+            foreach(var lang in allLanguages)
+            {
+                category.CategoryLangs.Add(new Model.Db.Models.EshopCategoryLang() { IdCategory = 0, LinkRewrite = "", Name = "", Description = "", AdditionalDescription = "", MetaDescription = "", MetaTitle = "",  IdLang = lang.Lang.IdLang, IdShop = category.CategoryShops.First().IdShop });
+            }
+            foreach(var grp in allGroupList)
+            {
+                category.GroupInfos.Add(new Model.Db.Models.EshopCategoryGroup() { IdCategory = 0, IdGroup = grp.EshopGroup.IdGroup });
+            }
+            await _catService.SaveCategory(category);
+        }
+
+        
+        var parentCategory = await _catService.GetCategory(category.CategoryInfo.IdParent);
+
+        if (category.CategoryInfo.IdParent != 0 && category.CategoryInfo.IdCategory > 0)
+        {
+            category.CategoryInfo.LevelDepth = (byte)((int)parentCategory.CategoryInfo.LevelDepth + 1);
+        }
+
+        shopSelected = DataShops.First().ShopInfo.IdShop.ToString();
+        langSelected = DataLanguages.First().Lang.IdLang.ToString();
+       
+        var catLang = category.CategoryLangs.FirstOrDefault(t => t.IdLang.ToString() == langSelected);
+        categoryDescription = catLang.Description;
+        categoryAdditionaldescription = catLang.AdditionalDescription;
+        categoryName = catLang.Name;
+        metaTitle = catLang.MetaTitle;
+        metaDescription = catLang.MetaDescription;
+        linkRewrite = catLang.LinkRewrite;
+        catLangs[langSelected] = catLang;
+        
+        _isEditingDescription = false;
+        categoryEnabled = category.CategoryInfo.Active == 1;
+        allGroups = false;
+        redirected = (int) (category.CategoryInfo.IdTypeRedirected+1);
+        selectedGroups = new Dictionary<Group, bool>();
+        foreach (var group in DataGroups)
+        {
+            selectedGroups[group] = category.GroupInfos.FirstOrDefault(t => t.IdGroup == group.EshopGroup.IdGroup) != null;
+        }
+    }
+
+    protected override void OnParametersSet()
+    {
+    }
+}

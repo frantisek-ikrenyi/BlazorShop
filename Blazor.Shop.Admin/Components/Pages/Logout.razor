@@ -1,0 +1,43 @@
+﻿@page "/Logout"
+
+@using System.ComponentModel.DataAnnotations
+@using Blazor.Shop.Admin.Data
+@using Blazor.Shop.Model.Identity.Context
+@using Blazor.Shop.Services.Services.User
+@using Microsoft.AspNetCore.Authentication
+@using Microsoft.AspNetCore.Identity
+
+@inject SignInManager<ApplicationUser> SignInManager
+@inject ILogger<Logout> Logger
+@inject Blazored.SessionStorage.ISessionStorageService sessionStorage
+@inject NavigationManager NavigationManager
+
+
+
+User @UserName to sign out click the button below:
+<br/>
+<br/>
+<button class="w-100 btn btn-lg btn-primary" @onclick="SignOut">Sign Out</button>
+
+@code {
+    [CascadingParameter]
+    private Task<AuthenticationState> authenticationStateTask { get; set; }
+
+    public String UserName { get; set; }
+
+    async Task SignOut()
+    {
+        Logger.LogInformation("User to be logged out.");
+        NavigationManager.NavigateTo(@"/Account/Login", true);
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        var authState = await authenticationStateTask;
+        var user = authState.User;
+        if (user.Identity.IsAuthenticated)
+        {
+            UserName = user.Identity.Name;
+        }
+    }
+}

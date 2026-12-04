@@ -1,0 +1,14 @@
+﻿<div class="authorization-overlay">
+    <MudProgressCircular Indeterminate="true"
+                         Color="Color.Primary"
+                         Size="Size.Large" />
+
+    <MudText Typo="Typo.body1" Color="Color.Inherit">
+        @Text
+    </MudText>
+</div>
+
+@code {
+    [Parameter]
+    public string Text { get; set; } = "Loading…";
+}

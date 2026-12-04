@@ -1,0 +1,14 @@
+/* CSS for RedirectToLogin component */
+.authorization-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 99999;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    background-color: rgba(80, 80, 80, 0.85);
+    backdrop-filter: grayscale(100%) blur(2px);
+    color: white;
+}

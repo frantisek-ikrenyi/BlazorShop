@@ -1,0 +1,77 @@
+﻿
+@using PanoramicData.Blazor
+
+@inject IJSRuntime jsRuntime
+@inject NavigationManager NavigationManager;
+
+<MudSwitch  T="bool" ValueChanged="@(b=>ShowHtml(b))" >@Label</MudSwitch>
+
+
+<br />
+
+<table style="min-height: 300px; max-height: 300px;  min-width: 800px; max-width:800px;">
+    <tr>
+        <td style="min-height: 300px; max-height: 300px;  min-width: 800px; max-width:800px;">
+            @if (!ShowPreview)
+            {
+                <iframe scrolling="yes" style="height: 300px; width: 800px;" srcdoc="@markup">
+                </iframe>
+            }
+            else
+            {
+                <PDMonacoEditor @bind-Value="@HtmlCode"
+                @key="@_language"
+                @ref="_editor"
+
+                ShowSuggestions="_showSuggestions"
+                Language="@_language"
+                Theme="@_theme" />
+            }
+        </td>
+    </tr>
+</table>
+
+
+@code {
+
+    private string _theme = "vs";
+    private PDMonacoEditor? _editor;
+    private string _language = "html";
+    private IJSObjectReference? _module;
+    private bool _showSuggestions = true;
+    private string _themePreference = "light";
+    private string _selectionText = string.Empty;
+    private string Label = "";
+    private MudButton _lblSwitch;
+    public void ShowHtml(bool valueChanged)
+    {
+        ShowPreview = valueChanged;
+        if (ShowPreview)
+        {
+            Label = "Showing Code";
+        }
+        else
+        {
+            Label = "Showing Preview";
+        }
+        markup = new MarkupString(HtmlCode);
+        NavigationManager.NavigateTo(NavigationManager.Uri, false);
+    }
+
+    [Parameter]
+    public String HtmlCode { get; set; }
+
+    [Parameter]
+    public String Name { get; set; }
+
+    public MarkupString markup { get; set; }
+
+    public bool ShowPreview { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        ShowPreview = false;
+        markup = new MarkupString(HtmlCode);
+        Label = "Showing Preview";
+    }
+}

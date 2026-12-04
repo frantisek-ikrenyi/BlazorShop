@@ -1,0 +1,67 @@
+﻿@inherits LayoutComponentBase
+
+@using Microsoft.AspNetCore.Components.Authorization
+
+@inject NavigationManager Navigation
+
+
+@* Required *@
+<MudThemeProvider />
+<MudPopoverProvider />
+
+@* Needed for dialogs *@
+<MudDialogProvider />
+
+@* Needed for snackbars *@
+<MudSnackbarProvider />
+
+<PDBlockOverlay />
+<PDGlobalListener />
+
+
+<AuthorizeView>
+    <Authorized Context="auth">
+                <table style="width:100%;" class="layout-image">
+                    <tr>
+                        <td style="width:22%">&nbsp;</td>
+                        <td class="page-shop">
+                            <table>
+                                <tr>
+                                    <td class="page-shop-cell" colspan="2">
+                                        <NavMenu UserName="@auth.User.Identity.Name" />
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td class="page-shop-cell" style="vertical-align:top; margin-top:0px;">
+                                        <div class="sidebar">
+                                            <SideMenu />
+                                        </div>
+                                    </td>
+                                    <td class="page-shop-cell" style="vertical-align:top; text-align: left; margin-top:5px; margin-left:5px;">
+                                        <main class="container body-color">
+                                            @Body
+                                        </main>
+                                    </td>
+                                </tr>
+                            </table>
+                        </td>
+                        <td style="width:22%">&nbsp;</td>
+                    </tr>
+                </table>
+    </Authorized>
+
+    <Authorizing>
+        <AuthorizationOverlay Text="Checking authorization…" />
+    </Authorizing>
+
+    <NotAuthorized>
+        <AuthorizationOverlay Text="Redirecting to login…" />
+        <RedirectToLogin />
+    </NotAuthorized>
+</AuthorizeView>
+
+
+
+@code {
+  
+}

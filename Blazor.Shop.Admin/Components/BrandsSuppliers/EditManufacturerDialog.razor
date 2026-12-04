@@ -1,0 +1,201 @@
+﻿@using Blazor.Shop.Services.Interfaces.Manufacturer
+@using MudBlazor
+@using Blazor.Shop.Model.Db.Models
+@using Blazor.Shop.Model.LogicalEntities
+@inject IManufacturerService ManufacturerService
+@inject ISnackbar Snackbar
+@inherits ComponentBase
+
+<MudDialog>
+    <DialogContent>
+        <MudForm @ref="_form">
+            <MudStack Spacing="3">
+                <MudTextField T="string"
+                              Label="Name"
+                              Variant="Variant.Outlined"
+                              Required="true"
+                              @bind-Value="Model.ManufacturerInfo.Name" />
+
+                <MudSelect T="short"
+                           Label="Active"
+                           Variant="Variant.Outlined"
+                           @bind-Value="Model.ManufacturerInfo.Active">
+                    <MudSelectItem Value="(short)1">Active</MudSelectItem>
+                    <MudSelectItem Value="(short)0">Inactive</MudSelectItem>
+                </MudSelect>
+
+                <MudDivider />
+
+                <MudText Typo="Typo.subtitle1">Languages</MudText>
+
+                @foreach (var lang in Model.ManufacturerLangs)
+                {
+                    <MudPaper Class="pa-3 mb-2" Outlined="true">
+                        <MudGrid>
+                            <MudItem xs="12" sm="2">
+                                <MudNumericField T="long"
+                                                 Label="IdLang"
+                                                 Variant="Variant.Outlined"
+                                                 @bind-Value="lang.IdLang" />
+                            </MudItem>
+                            <MudItem xs="12" sm="10">
+                                <MudTextField T="string"
+                                              Label="Meta title"
+                                              Variant="Variant.Outlined"
+                                              @bind-Value="lang.MetaTitle" />
+                            </MudItem>
+                            <MudItem xs="12">
+                                <MudTextField T="string"
+                                              Label="Short description"
+                                              Lines="2"
+                                              Variant="Variant.Outlined"
+                                              @bind-Value="lang.ShortDescription" />
+                            </MudItem>
+                            <MudItem xs="12">
+                                <MudTextField T="string"
+                                              Label="Description"
+                                              Lines="3"
+                                              Variant="Variant.Outlined"
+                                              @bind-Value="lang.Description" />
+                            </MudItem>
+                            <MudItem xs="12">
+                                <MudTextField T="string"
+                                              Label="Meta description"
+                                              Lines="2"
+                                              Variant="Variant.Outlined"
+                                              @bind-Value="lang.MetaDescription" />
+                            </MudItem>
+                            <MudItem xs="12">
+                                <MudButton Color="Color.Error"
+                                           Variant="Variant.Text"
+                                           OnClick="@(() => RemoveLang(lang))">
+                                    Remove language
+                                </MudButton>
+                            </MudItem>
+                        </MudGrid>
+                    </MudPaper>
+                }
+
+                <MudButton Variant="Variant.Outlined"
+                           StartIcon="@Icons.Material.Filled.Add"
+                           OnClick="AddLang">
+                    Add language
+                </MudButton>
+
+                <MudDivider />
+
+                <MudText Typo="Typo.subtitle1">Shops</MudText>
+
+                @foreach (var shop in Model.ManaufacturerShops)
+                {
+                    <MudPaper Class="pa-3 mb-2" Outlined="true">
+                        <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="2">
+                            <MudNumericField T="long"
+                                             Label="IdShop"
+                                             Variant="Variant.Outlined"
+                                             @bind-Value="shop.IdShop" />
+                            <MudButton Color="Color.Error"
+                                       Variant="Variant.Text"
+                                       OnClick="@(() => RemoveShop(shop))">
+                                Remove
+                            </MudButton>
+                        </MudStack>
+                    </MudPaper>
+                }
+
+                <MudButton Variant="Variant.Outlined"
+                           StartIcon="@Icons.Material.Filled.Add"
+                           OnClick="AddShop">
+                    Add shop
+                </MudButton>
+            </MudStack>
+        </MudForm>
+    </DialogContent>
+
+    <DialogActions>
+        <MudButton Variant="Variant.Text" OnClick="Cancel">Cancel</MudButton>
+        <MudButton Color="Color.Primary" Variant="Variant.Filled" OnClick="SaveAsync">Save</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter]
+    private IMudDialogInstance MudDialog { get; set; } = default!;
+
+    [Parameter]
+    public Manufacturer Model { get; set; } = new();
+
+    private MudForm? _form;
+
+    protected override void OnInitialized()
+    {
+        Model.ManufacturerInfo ??= new EshopManufacturer();
+        Model.ManufacturerLangs ??= new List<EshopManufacturerLang>();
+        Model.ManaufacturerShops ??= new List<EshopManufacturerShop>();
+    }
+
+    private void AddLang()
+    {
+        Model.ManufacturerLangs.Add(new EshopManufacturerLang());
+    }
+
+    private void RemoveLang(EshopManufacturerLang lang)
+    {
+        Model.ManufacturerLangs.Remove(lang);
+    }
+
+    private void AddShop()
+    {
+        Model.ManaufacturerShops.Add(new EshopManufacturerShop());
+    }
+
+    private void RemoveShop(EshopManufacturerShop shop)
+    {
+        Model.ManaufacturerShops.Remove(shop);
+    }
+
+    private void Cancel()
+    {
+        MudDialog.Cancel();
+    }
+
+    private async Task SaveAsync()
+    {
+        await _form!.Validate();
+
+        if (!_form.IsValid)
+            return;
+
+        try
+        {
+            Model.ManufacturerLangs = Model.ManufacturerLangs
+                .Where(x => x.IdLang > 0)
+                .GroupBy(x => x.IdLang)
+                .Select(g => g.First())
+                .ToList();
+
+            Model.ManaufacturerShops = Model.ManaufacturerShops
+                .Where(x => x.IdShop > 0)
+                .GroupBy(x => x.IdShop)
+                .Select(g => g.First())
+                .ToList();
+
+            if (Model.ManufacturerInfo.IdManufacturer == 0)
+            {
+                await ManufacturerService.InsertAsync(Model);
+                Snackbar.Add("Manufacturer added.", Severity.Success);
+            }
+            else
+            {
+                await ManufacturerService.UpdateAsync(Model);
+                Snackbar.Add("Manufacturer updated.", Severity.Success);
+            }
+
+            MudDialog.Close(DialogResult.Ok(true));
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add($"Save failed: {ex.Message}", Severity.Error);
+        }
+    }
+}

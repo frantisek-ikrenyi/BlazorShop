@@ -1,0 +1,263 @@
+﻿@using Blazor.Shop.Model.LogicalEntities
+
+@using Blazor.Shop.Services.Interfaces.Shop
+@using Blazor.Shop.Services.Interfaces.HomePageSlider
+@using Blazor.Eshop.Shared
+@using MudBlazor
+
+@implements IDisposable
+
+@inject ShopContextService ShopContextService
+@inject IHomePageSliderService SliderService
+
+@inject NavigationManager NavigationManager
+@inject ILogger<HomePageSliderRazor> Logger
+
+@if (_loading)
+{
+    <MudSkeleton SkeletonType="SkeletonType.Rectangle"
+                 Animation="Animation.Wave"
+                 Class="slider-skeleton" />
+}
+else if (_slides.Count > 0)
+{
+    <section class="homepage-slider" aria-label="Homepage promotions">
+
+        <MudCarousel TData="SliderViewModel"
+                     @bind-SelectedIndex="_selectedIndex"
+                     AutoCycle="true"
+                     AutoCycleTime="@AutoCycleTime"
+                     EnableSwipeGesture="true"
+                     ShowArrows="@ShowArrows"
+                     ShowBullets="@ShowBullets" style="min-height:450px;"
+                     Class="homepage-carousel">
+
+            @foreach (var slide in _slides)
+            {
+                <MudCarouselItem TData="SliderViewModel" 
+                                 Class="homepage-carousel-item">
+
+                    <div class="slider-image-wrapper">
+
+                        <div class="slider-overlay"></div>
+
+                        @if (slide.ContentPosition == SliderContentPosition.Left)
+                        {
+                            <div class="slider-content slider-content-left">
+                                <SliderContent Slide="@slide"
+                                               OnNavigate="NavigateToSlide" />
+                            </div>
+                        }
+                        else
+                        {
+                            <div class="slider-content slider-content-right">
+                                <SliderContent Slide="@slide"
+                                               OnNavigate="NavigateToSlide" />
+                            </div>
+                        }
+
+                    </div>
+                </MudCarouselItem>
+            }
+
+        </MudCarousel>
+    </section>
+}
+else if (ShowEmptyState)
+{
+    <MudAlert Severity="Severity.Info"
+              Variant="Variant.Outlined"
+              Class="my-4">
+        No homepage sliders are configured for this shop.
+    </MudAlert>
+}
+
+@code {
+    private readonly List<SliderViewModel> _slides = [];
+
+    private CancellationTokenSource? _loadCancellationTokenSource;
+    private bool _loading = true;
+    private int _selectedIndex;
+
+
+    [Parameter, EditorRequired]
+    public int ShopId { get; set; }
+
+    [Parameter]
+    public string LanguageCode { get; set; } = "en";
+
+    [Parameter]
+    public List<Language> Languages { get; set; }
+
+    [Parameter]
+    public int LangId { get; set; }
+
+    [Parameter]
+    public bool ShowArrows { get; set; } = true;
+
+    [Parameter]
+    public bool ShowBullets { get; set; } = true;
+
+    [Parameter]
+    public bool ShowEmptyState { get; set; }
+
+    [Parameter]
+    public TimeSpan AutoCycleTime { get; set; } = TimeSpan.FromSeconds(7);
+
+    protected override async Task OnParametersSetAsync()
+    {
+        await LoadSlidersAsync();
+    }
+
+    private async Task LoadSlidersAsync()
+    {
+
+        _loadCancellationTokenSource?.Cancel();
+        _loadCancellationTokenSource?.Dispose();
+        _loadCancellationTokenSource = new CancellationTokenSource();
+
+        var cancellationToken =
+            _loadCancellationTokenSource.Token;
+
+        _loading = true;
+        _slides.Clear();
+
+        try
+        {
+            List<HomePageSlider> sliders =
+                await SliderService.GetByShopIdAsync(
+                    ShopId,
+                    cancellationToken);
+
+            foreach (HomePageSlider slider in sliders.Where(t=>t.Slider.Active == true))
+            {
+                foreach(var image in slider.Images)
+                {
+                    SliderViewModel? viewModel =
+                        CreateViewModel(image,LangId);
+
+                    if (viewModel is not null)
+                        _slides.Add(viewModel);
+                }
+            }
+
+            _selectedIndex = 0;
+        }
+        catch (OperationCanceledException)
+        {
+            // A newer request has replaced this load operation.
+        }
+        catch (Exception exception)
+        {
+            Logger.LogError(
+                exception,
+                "Unable to load homepage sliders for shop {ShopId}.",
+                ShopId);
+        }
+        finally
+        {
+            if (!cancellationToken.IsCancellationRequested)
+                _loading = false;
+        }
+    }
+
+    private static SliderViewModel? CreateViewModel(
+        HomePageSliderImage? slider, int LangId)
+    {
+        HomePageSliderImage selectedImage = slider;
+
+        string? imageSource =
+            CreateImageSource(selectedImage?.ImageData?.Data);
+
+        if (string.IsNullOrWhiteSpace(imageSource))
+            return null;
+
+        /*
+        * Map the properties below to the exact properties in your
+        * EshopHomePageSlider and EshopHomePageSliderImageLang entities.
+         */
+        return new SliderViewModel
+        {
+            Id = slider.Image.IdImage,
+            ImageSource = imageSource,
+
+        // Replace these property names if required.
+            Title = selectedImage?.Langs.FirstOrDefault(t=>t.IdLang==LangId).Title,
+            Description = selectedImage?.Langs.FirstOrDefault(t => t.IdLang == LangId).Title,
+            ButtonText = selectedImage?.Langs.FirstOrDefault(t => t.IdLang == LangId).Title,
+            TargetUrl = selectedImage?.Langs.FirstOrDefault(t => t.IdLang == LangId).Link,
+           
+            ContentPosition = SliderContentPosition.Left
+        };
+    }
+
+    private static HomePageSliderImage? FindLanguageImage(
+        IEnumerable<HomePageSliderImage> images,
+        string languageCode)
+    {
+        return images.FirstOrDefault();
+
+    }
+
+    private static string? CreateImageSource(string? imageData)
+    {
+        if (string.IsNullOrWhiteSpace(imageData))
+            return null;
+
+        // The database already contains a complete URL or data URI.
+        if (imageData.StartsWith("data:", StringComparison.OrdinalIgnoreCase) ||
+            imageData.StartsWith("http://", StringComparison.OrdinalIgnoreCase) ||
+            imageData.StartsWith("https://", StringComparison.OrdinalIgnoreCase) ||
+            imageData.StartsWith("/", StringComparison.Ordinal))
+        {
+            return imageData;
+        }
+
+        // EshopEshopImageDatum.Data contains raw Base64 data.
+        return $"data:image/jpeg;base64,{imageData}";
+    }
+
+    private void NavigateToSlide(SliderViewModel slide)
+    {
+        if (string.IsNullOrWhiteSpace(slide.TargetUrl))
+            return;
+
+        bool forceLoad =
+            slide.TargetUrl.StartsWith(
+                "http",
+                StringComparison.OrdinalIgnoreCase);
+
+        NavigationManager.NavigateTo(
+            slide.TargetUrl,
+            forceLoad: forceLoad);
+    }
+
+    public void Dispose()
+    {
+        _loadCancellationTokenSource?.Cancel();
+        _loadCancellationTokenSource?.Dispose();
+    }
+
+    public sealed class SliderViewModel
+    {
+        public long Id { get; init; }
+
+        public required string ImageSource { get; init; }
+
+        public string? Title { get; init; }
+
+        public string? Description { get; init; }
+
+        public string? ButtonText { get; init; }
+
+        public string? TargetUrl { get; init; }
+
+        public SliderContentPosition ContentPosition { get; init; }
+    }
+
+    public enum SliderContentPosition
+    {
+        Left,
+        Right
+    }
+}

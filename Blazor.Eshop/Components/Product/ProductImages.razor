@@ -1,0 +1,167 @@
+﻿@using Blazor.Shop.Model.LogicalEntities
+@using Blazor.Shop.Services.Interfaces.Product
+@using Microsoft.AspNetCore.Components
+@using Microsoft.Extensions.Logging
+@implements IDisposable
+@inject IProductService ProductService
+@inject ILogger<ProductImages> Logger
+
+<section class="product-gallery" aria-label="Product images" aria-busy="@_loading">
+    @if (_loading)
+    {
+        <div class="gallery-placeholder" role="status">Loading images…</div>
+    }
+    else if (_error)
+    {
+        <div class="gallery-placeholder" role="alert">
+            <span>Unable to load product images.</span>
+            <button type="button" @onclick="LoadAsync">Retry</button>
+        </div>
+    }
+    else if (_images.Count == 0)
+    {
+        <div class="gallery-placeholder">No images available.</div>
+    }
+    else
+    {
+        var selected = _images[_selectedIndex];
+        <div class="gallery-main">
+            <img @key="selected.Url" src="@selected.Url" alt="@GetAlt(_selectedIndex)" />
+        </div>
+
+        @if (_images.Count > 1)
+        {
+            <div class="gallery-controls">
+                <button type="button" aria-label="Previous image" @onclick="Previous">‹</button>
+                <span aria-live="polite">@(_selectedIndex + 1) / @_images.Count</span>
+                <button type="button" aria-label="Next image" @onclick="Next">›</button>
+            </div>
+            <div class="gallery-thumbnails" aria-label="Choose product image">
+                @for (var i = 0; i < _images.Count; i++)
+                {
+                    var index = i;
+                    <button type="button"
+                            class="gallery-thumbnail @(index == _selectedIndex ? "selected" : "")"
+                            aria-label="@($"Show image {index + 1}")"
+                            aria-pressed="@(index == _selectedIndex ? "true" : "false")"
+                            @onclick="() => _selectedIndex = index">
+                        <img src="@_images[index].Url" alt="" loading="lazy" />
+                    </button>
+                }
+            </div>
+        }
+    }
+</section>
+
+<style>
+    .product-gallery { width: 100%; min-width: 0; }
+    .product-gallery .gallery-main,
+    .product-gallery .gallery-placeholder {
+        aspect-ratio: 1; width: 100%; border: 1px solid #e5e7eb;
+        border-radius: 12px; background: #fff; overflow: hidden;
+    }
+    .product-gallery .gallery-main img { width: 100%; height: 100%; object-fit: contain; padding: 16px; box-sizing: border-box; }
+    .product-gallery .gallery-placeholder { display: flex; flex-direction: column; gap: 12px; align-items: center; justify-content: center; color: #555; }
+    .product-gallery .gallery-controls { display: flex; align-items: center; justify-content: space-between; margin-top: 12px; }
+    .product-gallery .gallery-controls button,
+    .product-gallery .gallery-placeholder button { background: #fff; border: 1px solid #d1d5db; border-radius: 6px; padding: 6px 16px; cursor: pointer; }
+    .product-gallery .gallery-thumbnails { display: flex; gap: 10px; overflow-x: auto; padding: 12px 2px; }
+    .product-gallery .gallery-thumbnail { flex: 0 0 76px; width: 76px; height: 76px; padding: 4px; background: #fff; border: 2px solid #e5e7eb; border-radius: 8px; cursor: pointer; }
+    .product-gallery .gallery-thumbnail.selected { border-color: #0891b2; }
+    .product-gallery .gallery-thumbnail img { width: 100%; height: 100%; object-fit: contain; }
+    .product-gallery button:focus-visible { outline: 3px solid #0891b2; outline-offset: 2px; }
+</style>
+
+@code {
+    [Parameter] public long ProductId { get; set; }
+    [Parameter] public string ProductName { get; set; } = "Product";
+
+    // Use the same URL resolver as your product list/detail page.
+    [Parameter, EditorRequired]
+    public Func<ProductImage, string> ImageUrl { get; set; } = default!;
+
+    // Optional: supply your model's cover-image predicate.
+    [Parameter] public Func<ProductImage, bool>? IsCover { get; set; }
+
+    private List<GalleryImage> _images = new();
+    private int _selectedIndex;
+    private bool _loading;
+    private bool _error;
+    private bool _disposed;
+    private CancellationTokenSource? _request;
+
+    protected override Task OnParametersSetAsync() => LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        _request?.Cancel();
+        var request = new CancellationTokenSource();
+        _request = request;
+        _images.Clear();
+        _selectedIndex = 0;
+        _error = false;
+        _loading = true;
+
+        // Capture parameters before awaiting to keep each request consistent.
+        var productId = ProductId;
+        var resolveUrl = ImageUrl;
+        var isCover = IsCover;
+
+        try
+        {
+            if (resolveUrl is null)
+                throw new InvalidOperationException("Provide the ImageUrl parameter.");
+
+            if (productId <= 0)
+                return;
+
+            var product = await ProductService.GetProductAsync(productId, request.Token);
+            if (_disposed || request.IsCancellationRequested || !ReferenceEquals(_request, request))
+                return;
+
+            var images = new List<GalleryImage>();
+            foreach (var image in product?.eshopImages ?? new List<ProductImage>())
+            {
+                var url = resolveUrl(image);
+                if (!string.IsNullOrWhiteSpace(url))
+                    images.Add(new GalleryImage(url, isCover?.Invoke(image) == true));
+            }
+
+            _images = images;
+            var coverIndex = _images.FindIndex(image => image.IsCover);
+            _selectedIndex = coverIndex >= 0 ? coverIndex : 0;
+        }
+        catch (OperationCanceledException) when (request.IsCancellationRequested)
+        {
+        }
+        catch (Exception ex)
+        {
+            if (!_disposed && ReferenceEquals(_request, request))
+            {
+                _error = true;
+                Logger.LogError(ex, "Failed to load images for product {ProductId}", productId);
+            }
+        }
+        finally
+        {
+            if (ReferenceEquals(_request, request))
+            {
+                _loading = false;
+                _request = null;
+            }
+            request.Dispose();
+        }
+    }
+
+    private string GetAlt(int index) => $"{ProductName} — image {index + 1}";
+    private void Previous() => _selectedIndex = (_selectedIndex - 1 + _images.Count) % _images.Count;
+    private void Next() => _selectedIndex = (_selectedIndex + 1) % _images.Count;
+
+    public void Dispose()
+    {
+        _disposed = true;
+        _request?.Cancel();
+    }
+
+    private sealed record GalleryImage(string Url, bool IsCover);
+}

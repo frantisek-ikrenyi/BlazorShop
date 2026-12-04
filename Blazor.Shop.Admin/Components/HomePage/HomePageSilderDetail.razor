@@ -1,0 +1,615 @@
+﻿@page "/home-page-sliders/{SliderId:int}"
+
+@using Blazor.Shop.Model.Db.Models
+@using Blazor.Shop.Model.LogicalEntities
+@using Blazor.Shop.Services
+@using Blazor.Shop.Services.Interfaces.HomePageSlider
+@using Blazor.Shop.Services.Interfaces.Shop
+@using Blazor.Shop.Services.Interfaces.Language
+@using Microsoft.AspNetCore.Components.Forms
+@using Microsoft.EntityFrameworkCore
+
+@inject IHomePageSliderService SliderService
+@inject IShopService ShopService
+@inject ILanguageService LanguageService
+
+@inject NavigationManager NavigationManager
+@inject ISnackbar Snackbar
+
+<PageTitle>Home page slider</PageTitle>
+
+<MudContainer MaxWidth="MaxWidth.Large"
+              Class="mt-6 mb-6">
+
+    @if (_loading)
+    {
+        <MudPaper Class="pa-8 d-flex justify-center"
+                  Elevation="1">
+
+            <MudProgressCircular Indeterminate="true"
+                                 Color="Color.Primary" />
+
+        </MudPaper>
+    }
+    else if (_slider is null)
+    {
+        <MudAlert Severity="Severity.Error"
+                  Variant="Variant.Outlined">
+            Home page slider @SliderId was not found.
+        </MudAlert>
+
+        <MudButton StartIcon="@Icons.Material.Filled.ArrowBack"
+                   Variant="Variant.Outlined"
+                   Class="mt-4"
+                   OnClick="GoBack">
+            Back to sliders
+        </MudButton>
+    }
+    else
+    {
+        <MudForm @ref="_form"
+                 @bind-IsValid="_formIsValid">
+
+            <MudStack Spacing="3">
+
+                <MudStack Row="true"
+                          AlignItems="AlignItems.Center"
+                          Justify="Justify.SpaceBetween">
+
+                    <MudText Typo="Typo.h4">
+                        Edit slider #@_slider.Slider.Id
+                    </MudText>
+
+                    <MudButton StartIcon="@Icons.Material.Filled.ArrowBack"
+                               Variant="Variant.Outlined"
+                               OnClick="GoBack">
+                        Back
+                    </MudButton>
+
+                </MudStack>
+
+                <MudPaper Class="pa-4"
+                          Elevation="1">
+
+                    <MudText Typo="Typo.h6"
+                             Class="mb-4">
+                        Slider settings
+                    </MudText>
+
+                    <MudGrid>
+
+                        <MudItem xs="12" md="6">
+
+                            <MudSelect T="int"
+                                       Label="Shop"
+                                       Variant="Variant.Outlined"
+                                       @bind-Value="_slider.Shop.IdShop"
+                                       Required="true"
+                                       RequiredError="Shop is required">
+
+                                @foreach (var shop in _shops)
+                                {
+                                    <MudSelectItem T="int"
+                                                   Value="@shop.ShopInfo.IdShop">
+                                        @shop.ShopInfo.Name
+                                    </MudSelectItem>
+                                }
+
+                            </MudSelect>
+
+                        </MudItem>
+
+                        <MudItem xs="12" md="6">
+
+                            <MudTextField T="string"
+                                          Label="Hook"
+                                          Variant="Variant.Outlined"
+                                          @bind-Value="_slider.Slider.Hook"
+                                          Required="true"
+                                          RequiredError="Hook is required" />
+
+                        </MudItem>
+
+                        <MudItem xs="12" sm="6">
+
+                            <MudSwitch T="bool"
+                                       @bind-Value="_slider.Slider.Active"
+                                       Color="Color.Success"
+                                       Label="Active" />
+
+                        </MudItem>
+
+                        <MudItem xs="12" sm="6">
+
+                            <MudSwitch T="bool"
+                                       @bind-Value="_slider.Slider.LazyLoad"
+                                       Color="Color.Primary"
+                                       Label="Lazy loading" />
+
+                        </MudItem>
+
+                    </MudGrid>
+
+                </MudPaper>
+
+                <MudPaper Class="pa-4"
+                          Elevation="1">
+
+                          <MudButton OnClick="AddImage">Add Image</MudButton>
+                    <MudStack Row="true"
+                              AlignItems="AlignItems.Center"
+                              Justify="Justify.SpaceBetween"
+                              Class="mb-4">
+
+                        <MudText Typo="Typo.h6">
+                            Slider images
+                        </MudText>
+
+                        <MudChip T="string"
+                                 Color="Color.Primary"
+                                 Variant="Variant.Outlined">
+                            @(_slider.Images?.Count ?? 0) images
+                        </MudChip>
+
+                    </MudStack>
+
+                    @if (_slider.Images is null ||
+                         _slider.Images.Count == 0)
+                    {
+                        <MudAlert Severity="Severity.Info"
+                                  Variant="Variant.Outlined">
+                            This slider does not contain any images.
+                        </MudAlert>
+                    }
+                    else
+                    {
+                        <MudStack Spacing="3">
+
+                            @for (var index = 0;
+                                  index < _slider.Images.Count;
+                                  index++)
+                            {
+                                var imageIndex = index;
+                                var logicalImage = _slider.Images[index];
+
+                                <MudCard Elevation="2">
+
+                                    <MudCardHeader>
+
+                                        <CardHeaderContent>
+
+                                            <MudText Typo="Typo.h6">
+                                                Image @(index + 1)
+                                            </MudText>
+
+                                            <MudText Typo="Typo.caption"
+                                                     Color="Color.Secondary">
+                                                Image ID:
+                                                @logicalImage.Image.IdImage
+                                            </MudText>
+
+                                        </CardHeaderContent>
+
+                                        <CardHeaderActions>
+
+                                            <MudIconButton Icon="@Icons.Material.Filled.Delete"
+                                                           Color="Color.Error"
+                                                           Title="Remove image"
+                                                           OnClick="@(() => RemoveImage(imageIndex))" />
+
+                                        </CardHeaderActions>
+
+                                    </MudCardHeader>
+
+                                    <MudCardContent>
+
+                                        <MudGrid>
+
+                                            <MudItem xs="12" md="4">
+
+                                                @if (CanPreview(
+                                                    logicalImage.ImageData.Data))
+                                                {
+                                                    <MudImage Src="@logicalImage.ImageData.Data"
+                                                              Alt="@logicalImage.Langs.FirstOrDefault().Title"
+                                                              ObjectFit="ObjectFit.Contain"
+                                                              Height="180"
+                                                              Class="rounded-lg" />
+                                                }
+                                                else
+                                                {
+                                                    <MudPaper Outlined="true"
+                                                              Class="d-flex align-center justify-center"
+                                                              Style="height: 180px;">
+
+                                                        <MudIcon Icon="@Icons.Material.Filled.Image"
+                                                                 Size="Size.Large"
+                                                                 Color="Color.Default" />
+
+                                                    </MudPaper>
+                                                }
+
+                                            </MudItem>
+
+                                            <MudItem xs="12" md="8">
+
+                                                <MudGrid>
+
+                                                    <MudItem xs="12" sm="4">
+
+                                                        <MudNumericField T="short"
+                                                                         Label="Order"
+                                                                         Variant="Variant.Outlined"
+                                                                         Min="0"
+                                                                         @bind-Value="logicalImage.Image.Order" />
+
+                                                    </MudItem>
+
+                                                    <MudItem xs="12" sm="8">
+
+                                                        <MudNumericField T="int"
+                                                                         Label="Language ID"
+                                                                         Variant="Variant.Outlined"
+                                                                         Min="1"
+                                                                         @bind-Value="logicalImage.Langs.FirstOrDefault().IdLang"
+                                                                         Required="true" />
+
+                                                    </MudItem>
+
+                                                    <MudItem xs="12">
+
+                                                        <MudTextField T="string"
+                                                                      Label="Title"
+                                                                      Variant="Variant.Outlined"
+                                                                      @bind-Value="logicalImage.Langs.FirstOrDefault().Title"
+                                                                      Required="true"
+                                                                      RequiredError="Title is required" />
+
+                                                    </MudItem>
+
+                                                    <MudItem xs="12">
+
+                                                        <MudTextField T="string"
+                                                                      Label="Link"
+                                                                      Variant="Variant.Outlined"
+                                                                      @bind-Value="logicalImage.Langs.FirstOrDefault().Link" />
+
+                                                    </MudItem>
+
+                                                    <MudItem xs="12">
+
+                                                        <MudTextField T="string"
+                                                                      Label="Image path"
+                                                                      Variant="Variant.Outlined"
+                                                                      @bind-Value="logicalImage.ImageData.Path" />
+
+                                                    </MudItem>
+
+                                                    <MudItem xs="12">
+
+                                                        <MudText Typo="Typo.body2"
+                                                                 Class="mb-1">
+                                                            Replace image
+                                                        </MudText>
+
+                                                        <InputFile OnChange="@(args =>
+                                                            UploadImageAsync(
+                                                                imageIndex,
+                                                                args))"
+                                                                   accept="image/*" />
+
+                                                        @if (_uploadingImageIndex ==
+                                                             imageIndex)
+                                                        {
+                                                            <MudProgressLinear Indeterminate="true"
+                                                                               Color="Color.Primary"
+                                                                               Class="mt-2" />
+                                                        }
+
+                                                    </MudItem>
+
+                                                </MudGrid>
+
+                                            </MudItem>
+
+                                        </MudGrid>
+
+                                    </MudCardContent>
+
+                                </MudCard>
+                            }
+
+                        </MudStack>
+                    }
+
+                </MudPaper>
+
+                <MudPaper Class="pa-4"
+                          Elevation="1">
+
+                    <MudStack Row="true"
+                              Spacing="2"
+                              Justify="Justify.FlexEnd">
+
+                        <MudButton Variant="Variant.Outlined"
+                                   Disabled="_saving"
+                                   OnClick="GoBack">
+                            Cancel
+                        </MudButton>
+
+                        <MudButton Variant="Variant.Filled"
+                                   Color="Color.Primary"
+                                   StartIcon="@Icons.Material.Filled.Save"
+                                   Disabled="_saving"
+                                   OnClick="SaveAsync">
+
+                            @if (_saving)
+                            {
+                                <MudProgressCircular Indeterminate="true"
+                                                     Size="Size.Small"
+                                                     Class="mr-2" />
+                            }
+
+                            Save
+                        </MudButton>
+
+                    </MudStack>
+
+                </MudPaper>
+
+            </MudStack>
+
+        </MudForm>
+    }
+
+</MudContainer>
+
+@code {
+    private const long MaximumImageSize = 10 * 1024 * 1024;
+
+    [Parameter]
+    public int SliderId { get; set; }
+
+    private MudForm? _form;
+
+    private HomePageSlider? _slider;
+    private IEnumerable<Shop> _shops = [];
+
+    private bool _loading = true;
+    private bool _saving;
+    private bool _formIsValid;
+
+    private int? _uploadingImageIndex;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        _loading = true;
+
+        try
+        {
+            var shopsTask = ShopService.GetShops();
+            var sliderTask = SliderService.GetByIdAsync(SliderId);
+
+            await Task.WhenAll(shopsTask, sliderTask);
+
+            _shops = await shopsTask;
+            _slider = await sliderTask;
+        }
+        catch (Exception exception)
+        {
+            Snackbar.Add(
+                $"Could not load slider: {exception.Message}",
+                Severity.Error);
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private async Task SaveAsync()
+    {
+        if (_slider is null || _form is null)
+        {
+            return;
+        }
+
+        await _form.Validate();
+
+        if (!_formIsValid)
+        {
+            Snackbar.Add(
+                "Correct the validation errors before saving.",
+                Severity.Warning);
+
+            return;
+        }
+
+        _saving = true;
+
+        try
+        {
+            NormalizeImageOrder();
+
+            _slider = await SliderService.UpdateAsync(_slider);
+
+            Snackbar.Add(
+                "Home page slider was updated successfully.",
+                Severity.Success);
+        }
+        catch (KeyNotFoundException exception)
+        {
+            Snackbar.Add(exception.Message, Severity.Error);
+        }
+        catch (DbUpdateException exception)
+        {
+            Snackbar.Add(
+                $"Database update failed: {exception.GetBaseException().Message}",
+                Severity.Error);
+        }
+        catch (Exception exception)
+        {
+            Snackbar.Add(
+                $"Could not update slider: {exception.Message}",
+                Severity.Error);
+        }
+        finally
+        {
+            _saving = false;
+        }
+    }
+
+    private async Task AddImage()
+    {
+        HomePageSliderImage img = new();
+        img.Langs = new();
+        var langs = await LanguageService.GetLanguages();
+
+        foreach(var lang in langs)
+        {
+            EshopHomePageSliderImageLang l = new();
+            l.IdLang = lang.Lang.IdLang;
+            l.Link = string.Empty;
+            l.Title = string.Empty;
+            l.IdImage = 0; 
+            img.Langs.Add(l);
+        }
+
+        img.ImageData = new();
+        img.ImageData.Path = "";
+        img.ImageData.Data = "";
+        img.ImageData.IdImage = 0;
+
+        img.Image = new();
+        img.Image.IdSlider = SliderId;
+        img.Image.Order = 1;
+        img.Image.IdImage = 0;
+
+        var dbImage = await SliderService.AddImage(SliderId, img);
+        await LoadAsync();
+    }
+
+    private async Task UploadImageAsync(
+        int imageIndex,
+        InputFileChangeEventArgs args)
+    {
+        if (_slider is null ||
+            imageIndex < 0 ||
+            imageIndex >= _slider.Images.Count)
+        {
+            return;
+        }
+
+        var file = args.File;
+
+        if (!file.ContentType.StartsWith(
+                "image/",
+                StringComparison.OrdinalIgnoreCase))
+        {
+            Snackbar.Add(
+                "The selected file is not an image.",
+                Severity.Warning);
+
+            return;
+        }
+
+        _uploadingImageIndex = imageIndex;
+
+        try
+        {
+            await using var inputStream =
+                file.OpenReadStream(MaximumImageSize);
+
+            using var memoryStream = new MemoryStream();
+
+            await inputStream.CopyToAsync(memoryStream);
+
+            var base64 = Convert.ToBase64String(
+                memoryStream.ToArray());
+
+            var image = _slider.Images[imageIndex];
+
+            image.ImageData.Data =
+                $"data:{file.ContentType};base64,{base64}";
+
+            image.ImageData.Path = file.Name;
+
+            Snackbar.Add(
+                $"Image {file.Name} was loaded. Save the slider to persist it.",
+                Severity.Info);
+        }
+        catch (IOException)
+        {
+            Snackbar.Add(
+                "The image is too large. Maximum allowed size is 10 MB.",
+                Severity.Error);
+        }
+        catch (Exception exception)
+        {
+            Snackbar.Add(
+                $"Could not load image: {exception.Message}",
+                Severity.Error);
+        }
+        finally
+        {
+            _uploadingImageIndex = null;
+        }
+    }
+
+    private void RemoveImage(int imageIndex)
+    {
+        if (_slider is null ||
+            imageIndex < 0 ||
+            imageIndex >= _slider.Images.Count)
+        {
+            return;
+        }
+
+        _slider.Images.RemoveAt(imageIndex);
+        NormalizeImageOrder();
+    }
+
+    private void NormalizeImageOrder()
+    {
+        if (_slider is null)
+        {
+            return;
+        }
+
+        _slider.Images = _slider.Images
+            .OrderBy(x => x.Image.Order)
+            .ToList();
+
+        for (var index = 0;
+             index < _slider.Images.Count;
+             index++)
+        {
+            _slider.Images[index].Image.Order =
+                checked((short)index);
+        }
+    }
+
+    private static bool CanPreview(string? data)
+    {
+        return !string.IsNullOrWhiteSpace(data) &&
+               data.StartsWith(
+                   "data:image/",
+                   StringComparison.OrdinalIgnoreCase);
+    }
+
+    private void GoBack()
+    {
+        var shopId = _slider?.Shop.IdShop;
+
+        var url = shopId.HasValue
+            ? $"/home-page-sliders?shopId={shopId.Value}"
+            : "/home-page-sliders";
+
+        NavigationManager.NavigateTo(url);
+    }
+}

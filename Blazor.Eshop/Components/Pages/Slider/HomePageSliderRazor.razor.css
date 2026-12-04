@@ -1,0 +1,90 @@
+/* CSS for HomePageSliderRazor component */
+.homepage-slider {
+    text-align: center;
+}
+.homepage-carousel,
+.homepage-carousel-item {
+    text-align: center;
+}
+
+.slider-image-wrapper {
+}
+
+.slider-overlay {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient( 90deg, rgba(255, 255, 255, 0.96) 0%, rgba(255, 255, 255, 0.82) 25%, rgba(255, 255, 255, 0.28) 52%, rgba(255, 255, 255, 0) 72%);
+}
+
+.slider-content {
+}
+
+.slider-content-left {
+}
+
+.slider-content-right {
+
+}
+
+    .slider-content-right + .slider-overlay {
+        transform: scaleX(-1);
+    }
+
+.slider-title {
+}
+
+.slider-description {
+}
+
+.slider-skeleton {
+}
+
+::deep .mud-carousel-controls {
+    z-index: 4;
+}
+
+::deep .mud-carousel-pagination {
+    z-index: 4;
+}
+
+@media (max-width: 960px) {
+    .homepage-carousel,
+    .homepage-carousel-item,
+    .slider-skeleton {
+    }
+
+    .slider-overlay {
+        background: linear-gradient( 90deg, rgba(255, 255, 255, 0.94) 0%, rgba(255, 255, 255, 0.78) 50%, rgba(255, 255, 255, 0.2) 100%);
+    }
+
+    .slider-content {
+    }
+}
+
+@media (max-width: 600px) {
+    .homepage-carousel,
+    .homepage-carousel-item,
+    .slider-skeleton {
+    }
+
+    .slider-image-wrapper {
+        background-position: 65% center;
+    }
+
+    .slider-overlay {
+        background: linear-gradient( 180deg, rgba(255, 255, 255, 0.28) 0%, rgba(255, 255, 255, 0.82) 47%, rgba(255, 255, 255, 0.98) 100%);
+    }
+
+    .slider-content,
+    .slider-content-left,
+    .slider-content-right {
+    }
+
+    .slider-title {
+        font-size: 2rem;
+    }
+
+    .slider-description {
+        font-size: 1rem;
+    }
+}

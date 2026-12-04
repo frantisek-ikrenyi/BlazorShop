@@ -1,0 +1,13 @@
+/* CSS for AuthorizationOverlay component */
+.authorization-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 99999;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: 16px;
+    background: rgba(100, 100, 100, 0.95);
+    color: white;
+}

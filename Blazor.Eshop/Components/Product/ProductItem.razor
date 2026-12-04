@@ -1,0 +1,419 @@
+﻿@using System.Globalization
+@using System.Text.RegularExpressions
+@using Blazor.Shop.Model.LogicalEntities
+@using Blazor.Shop.Model.Db.Models
+@using System.Text
+
+<MudCard Class="d-flex flex-column mud-height-full" Outlined="true"
+         @onclick="OpenProduct">
+    <div class="product-image-wrapper">
+        @if (!string.IsNullOrWhiteSpace(ImageUrl))
+        {
+            <MudImage Src="@ImageUrl"
+                      Alt="@ProductName"
+                      Width="250"
+                      ObjectFit="ObjectFit.ScaleDown"
+                      Class="product-image" />
+        }
+        else
+        {
+            <div class="product-image-placeholder">
+                <MudIcon Icon="@Icons.Material.Filled.ImageNotSupported"
+                         Size="Size.Large"
+                         Color="Color.Secondary" />
+            </div>
+        }
+
+        @if (!IsActive)
+        {
+            <MudChip T="string"
+                     Color="Color.Default"
+                     Size="Size.Small"
+                     Class="product-badge">
+                Unavailable
+            </MudChip>
+        }
+        else if (IsOnSale)
+        {
+            <MudChip T="string"
+                     Color="Color.Error"
+                     Size="Size.Small"
+                     Class="product-badge">
+                Sale
+            </MudChip>
+        }
+
+    </div>
+
+    <MudCardContent Class="product-content">
+
+        <MudText Typo="Typo.h6"
+                 Class="product-name"
+                 Title="@ProductName">
+            @ProductName
+        </MudText>
+
+        @if (!string.IsNullOrWhiteSpace(Product?.EshopProduct?.Reference))
+        {
+            <MudText Typo="Typo.caption"
+                     Color="Color.Surface">
+                Reference: @Product.EshopProduct.Reference
+            </MudText>
+        }
+
+        <MudText Typo="Typo.body2"
+                 Color="Color.Surface"
+                 Class="product-description mt-2">
+            @ShortDescription
+        </MudText>
+
+        <MudSpacer />
+
+        <MudStack Row="true"
+                  AlignItems="AlignItems.Center"
+                  Justify="Justify.SpaceBetween"
+                  Class="product-price-row mt-4">
+
+            <MudText Typo="Typo.h6" Color="Color.Primary">
+                @FormattedPrice
+            </MudText>
+
+            <MudStack Row="true" Spacing="1" Class="product-price-row">
+
+                <MudTooltip Text="Product details">
+                    <MudIconButton Icon="@Icons.Material.Filled.Visibility"
+                                   Color="Color.Primary"
+                                   Size="Size.Small"
+                                   OnClick="OpenProduct"
+                                   />
+                </MudTooltip>
+
+                @if (IsActive)
+                {
+                    <MudTooltip Text="Add to cart">
+                        <MudIconButton Icon="@Icons.Material.Filled.AddShoppingCart"
+                                       Color="Color.Primary"
+                                       Size="Size.Small"
+                                       OnClick="AddToCart"
+                                        />
+                    </MudTooltip>
+                }
+
+            </MudStack>
+
+        </MudStack>
+
+    </MudCardContent>
+
+</MudCard>
+
+@code {
+    [Parameter, EditorRequired]
+    public Product Product { get; set; } = default!;
+
+    [Parameter]
+    public long LanguageId { get; set; }
+
+    [Parameter]
+    public List<Language> Languages { get; set; }
+
+    [Parameter]
+    public string CurrencyCode { get; set; } = "GBP";
+
+    [Parameter]
+    public string? ImageUrl { get; set; }
+
+    [Parameter]
+    public EventCallback<Product> OnProductSelected { get; set; }
+
+    [Parameter]
+    public EventCallback<Product> OnAddToCart { get; set; }
+
+    [Parameter]
+    public int DescriptionMaximumLength { get; set; } = 400;
+
+    private Dictionary<char, decimal> charDictionary;
+
+    private decimal GetLengthOfString(string str)
+    {
+        decimal lengthName = 0;
+        for (int i = 0; i < str.Length; i++)
+        {
+            if (charDictionary.ContainsKey(str[i]))
+                lengthName += charDictionary[str[i]];
+            else
+                lengthName += (decimal)0.5;
+        }
+        return lengthName;
+    }
+
+    private bool FitsStringIntoSingleLine(string str)
+    {
+        decimal length = GetLengthOfString(str);
+        if (length <= 19)
+            return true;
+        return false;
+    }
+
+    private int NumLinesForString(string str)
+    {
+        int numLines = 1;
+        string substr = "";
+        var words = str.Split(' ');
+        foreach(var word in words)
+        {
+            substr += " " + word;
+            if(!FitsStringIntoSingleLine(substr))
+            {
+                numLines++;
+                substr = "";
+            }
+        }
+        return numLines;
+    }
+
+    public static string RemoveDiacritics(string text)
+    {
+        if (string.IsNullOrEmpty(text))
+            return text;
+
+        var normalized = text.Normalize(NormalizationForm.FormD);
+        var result = new StringBuilder(normalized.Length);
+
+        foreach (char c in normalized)
+        {
+            if (CharUnicodeInfo.GetUnicodeCategory(c)
+                != UnicodeCategory.NonSpacingMark)
+            {
+                result.Append(c);
+            }
+        }
+
+        return result.ToString().Normalize(NormalizationForm.FormC);
+    }
+
+    private int EmptyLinesAfterDescription(Product product)
+    {
+        var prdLang =  product.eshopProductLangs?
+                   .FirstOrDefault(x => x.IdLang == LanguageId && x.IdProduct == product.EshopProduct.IdProduct)
+        ?? product.eshopProductLangs?.FirstOrDefault();
+        int linesName = NumLinesForString(RemoveDiacritics(prdLang?.Name));
+        int linesDescription = NumLinesForString(RemoveDiacritics(prdLang?.DescriptionShort));
+        int total = linesName + linesDescription;
+        if(product.EshopProduct.Active == 0)
+        {
+            total = total + 1;
+        }
+        if (total >= 10)
+            return 0;
+        return 10 - total;
+    }
+
+
+    protected override async Task OnInitializedAsync()
+    {
+        charDictionary = new Dictionary<char, decimal>();
+        charDictionary[' '] = (decimal)0.328;
+        charDictionary['!'] = (decimal)0.381;
+        charDictionary['\"'] = (decimal)0.475;
+        charDictionary['#'] = (decimal)0.655;
+        charDictionary['$'] = (decimal)0.655;
+        charDictionary['%'] = (decimal)1.069;
+        charDictionary['&'] = (decimal)0.9;
+        charDictionary['\''] = (decimal)0.347;
+        charDictionary['('] = (decimal)0.414;
+        charDictionary[')'] = (decimal)0.414;
+        charDictionary['*'] = (decimal)0.555;
+
+
+        charDictionary['+'] = (decimal)0.713;
+        charDictionary[','] = (decimal)0.328;
+        charDictionary['-'] = (decimal)0.414;
+        charDictionary['.'] = (decimal)0.328;
+
+        charDictionary['['] = (decimal)0.381;
+        charDictionary['\\'] = (decimal)0.346;
+        charDictionary[']'] = (decimal)0.381;
+        charDictionary['^'] = (decimal)0.583;
+
+
+        charDictionary['_'] = (decimal)0.655;
+        charDictionary['`'] = (decimal)0.347;
+
+        charDictionary['/'] = (decimal)0.346;
+        charDictionary['0'] = (decimal)0.655;
+        charDictionary['1'] = (decimal)0.655;
+        charDictionary['2'] = (decimal)0.655;
+
+        charDictionary['3'] = (decimal)0.655;
+        charDictionary['4'] = (decimal)0.655;
+        charDictionary['5'] = (decimal)0.655;
+        charDictionary['6'] = (decimal)0.655;
+
+        charDictionary['7'] = (decimal)0.655;
+        charDictionary['8'] = (decimal)0.655;
+        charDictionary['9'] = (decimal)0.655;
+        charDictionary[':'] = (decimal)0.346;
+
+
+        charDictionary[';'] = (decimal)0.346;
+        charDictionary['<'] = (decimal)0.713;
+        charDictionary['='] = (decimal)0.713;
+
+        charDictionary['>'] = (decimal)0.713;
+        charDictionary['?'] = (decimal)0.619;
+        charDictionary['@'] = (decimal)1.201;
+        charDictionary['A'] = (decimal)0.864;
+
+
+
+        charDictionary['B'] = (decimal)0.829;
+        charDictionary['C'] = (decimal)0.862;
+        charDictionary['D'] = (decimal)0.897;
+        charDictionary['E'] = (decimal)0.793;
+
+
+        charDictionary['F'] = (decimal)0.724;
+        charDictionary['G'] = (decimal)0.931;
+        charDictionary['H'] = (decimal)0.897;
+        charDictionary['I'] = (decimal)0.381;
+
+
+        charDictionary['J'] = (decimal)0.55;
+        charDictionary['K'] = (decimal)0.864;
+        charDictionary['L'] = (decimal)0.726;
+        charDictionary['M'] = (decimal)1.071;
+
+
+        charDictionary['N'] = (decimal)0.897;
+        charDictionary['O'] = (decimal)0.931;
+        charDictionary['P'] = (decimal)0.758;
+        charDictionary['Q'] = (decimal)0.931;
+
+
+        charDictionary['R'] = (decimal)0.862;
+        charDictionary['S'] = (decimal)0.758;
+        charDictionary['T'] = (decimal)0.759;
+        charDictionary['U'] = (decimal)0.897;
+        charDictionary['V'] = (decimal)0.864;
+
+        charDictionary['W'] = (decimal)1.173;
+        charDictionary['X'] = (decimal)0.864;
+        charDictionary['Y'] = (decimal)0.864;
+        charDictionary['Z'] = (decimal)0.759;
+
+        charDictionary['a'] = (decimal)0.619;
+
+
+
+        charDictionary['b'] = (decimal)0.655;
+        charDictionary['c'] = (decimal)0.585;
+        charDictionary['d'] = (decimal)0.655;
+        charDictionary['e'] = (decimal)0.619;
+
+
+        charDictionary['f'] = (decimal)0.381;
+        charDictionary['g'] = (decimal)0.655;
+        charDictionary['h'] = (decimal)0.655;
+        charDictionary['i'] = (decimal)0.312;
+
+
+        charDictionary['j'] = (decimal)0.312;
+        charDictionary['k'] = (decimal)0.621;
+        charDictionary['l'] = (decimal)0.312;
+        charDictionary['m'] = (decimal)1;
+
+
+        charDictionary['n'] = (decimal)0.655;
+        charDictionary['o'] = (decimal)0.655;
+        charDictionary['p'] = (decimal)0.655;
+        charDictionary['q'] = (decimal)0.655;
+
+
+        charDictionary['r'] = (decimal)0.414;
+        charDictionary['s'] = (decimal)0.55;
+        charDictionary['t'] = (decimal)0.346;
+        charDictionary['u'] = (decimal)0.655;
+
+        charDictionary['v'] = (decimal)0.621;
+        charDictionary['w'] = (decimal)0.897;
+        charDictionary['x'] = (decimal)0.621;
+        charDictionary['y'] = (decimal)0.621;
+        charDictionary['z'] = (decimal)0.585;
+
+
+        charDictionary['{'] = (decimal)0.509;
+        charDictionary['|'] = (decimal)0.285;
+        charDictionary['}'] = (decimal)0.509;
+        charDictionary['~'] = (decimal)0.698;
+    }
+
+    private EshopProductLang? ProductLanguage =>
+        Product.eshopProductLangs?
+                   .FirstOrDefault(x => x.IdLang == LanguageId && x.IdProduct == Product.EshopProduct.IdProduct)
+        ?? Product.eshopProductLangs?.FirstOrDefault();
+
+    private string ProductName =>
+        ProductLanguage?.Name
+        ?? $"Product #{Product.EshopProduct.IdProduct}";
+
+    private string ShortDescription =>
+        CreateShortDescription(ProductLanguage?.DescriptionShort);
+
+    private bool IsActive =>
+        Product.EshopProduct.Active != 0;
+
+    private bool IsOnSale =>
+        Product.eshopProductSale?.Count > 0;
+
+    private string FormattedPrice =>
+        FormatPrice(Product.EshopProduct.Price);
+
+    private Task OpenProduct()
+    {
+        return OnProductSelected.InvokeAsync(Product);
+    }
+
+
+    private Task AddToCart()
+    {
+        return OnAddToCart.InvokeAsync(Product);
+    }
+
+    private string CreateShortDescription(string? description)
+    {
+        if (string.IsNullOrWhiteSpace(description))
+            return "Product details are available on the product page.";
+
+        var plainText = Regex
+            .Replace(description, "<.*?>", string.Empty)
+            .Trim();
+
+        return plainText.Length <= DescriptionMaximumLength
+            ? plainText
+            : $"{plainText[..DescriptionMaximumLength].Trim()}…";
+    }
+
+    private string FormatPrice(decimal price)
+    {
+        var cultureName = CurrencyCode.ToUpperInvariant() switch
+        {
+            "GBP" => "en-GB",
+            "EUR" => "sk-SK",
+            "CZK" => "cs-CZ",
+            "USD" => "en-US",
+            _ => CultureInfo.CurrentCulture.Name
+        };
+
+        try
+        {
+            return price.ToString(
+                "C",
+                CultureInfo.GetCultureInfo(cultureName));
+        }
+        catch (CultureNotFoundException)
+        {
+            return $"{price:N2} {CurrencyCode}";
+        }
+    }
+}

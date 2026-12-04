@@ -1,0 +1,14 @@
+﻿@page "/cart"
+
+@using Blazor.Eshop.Shared
+@using Microsoft.Extensions.Localization
+@inject IStringLocalizer<Messages> L
+@inject ShopContextService ShopContextService
+
+<div>
+    @ShopContextService.Context.context.SessionId
+</div>
+
+@code {
+
+}

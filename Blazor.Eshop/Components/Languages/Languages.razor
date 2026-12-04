@@ -1,0 +1,68 @@
+﻿@using Microsoft.AspNetCore.Localization
+@using Microsoft.Extensions.Localization
+@using System.Globalization
+@inject IStringLocalizer<Messages> L
+@inject IHttpContextAccessor HttpContextAccessor
+@inject NavigationManager Navigation
+
+    <MudSelect T="string"
+               Label="@L["LanguageSelect"]"
+               Value="@SelectedLanguage"
+               ValueChanged="SelectLanguage"
+               Variant="Variant.Outlined"
+               Dense="true">
+
+        @foreach (var lang in Langs ?? [])
+        {
+            <MudSelectItem Value="@lang.Lang.IsoCode">
+
+                <div class="d-flex align-center">
+                    <img class="flag"
+                         src="@GetImageSource(lang)"
+                         alt="@lang.Lang.Name" />
+
+                    <span class="ml-2">
+                        @lang.Lang.Name (@lang.Lang.IsoCode.ToUpper())
+                    </span>
+                </div>
+
+            </MudSelectItem>
+        }
+    </MudSelect>
+
+@code {
+    [Parameter]
+    public List<Shop.Model.LogicalEntities.Language> Langs { get; set; } = new();
+
+    private string SelectedLanguage = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName.ToLower();
+
+    private async Task SelectLanguage(string code)
+    {
+        SelectedLanguage = code;
+
+        var redirectUri = Navigation.ToBaseRelativePath(Navigation.Uri);
+
+        if (string.IsNullOrWhiteSpace(redirectUri))
+            redirectUri = "/";
+
+        if (!redirectUri.StartsWith("/"))
+            redirectUri = "/" + redirectUri;
+
+        Navigation.NavigateTo(
+            $"/set-culture?culture={code}&redirectUri={Uri.EscapeDataString(redirectUri)}",
+            forceLoad: true);
+    }
+
+    private string GetImageSource(Shop.Model.LogicalEntities.Language lang)
+    {
+        if(lang.Lang.IsoCode.ToLower() == "en")
+        {
+            return $"/img/flags/england.jpg";
+        }
+        if(lang.Lang.IsoCode.ToLower() == "cs")
+        {
+            return $"/img/flags/cz.jpg";
+        }
+        return $"/img/flags/{lang.Lang.IsoCode}.jpg";
+    }
+}

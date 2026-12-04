@@ -1,0 +1,190 @@
+﻿@using System.ComponentModel.DataAnnotations
+@using System.Text
+@using System.Text.Encodings.Web
+@using Microsoft.AspNetCore.Identity
+@using Microsoft.AspNetCore.WebUtilities
+@using Blazor.Shop.Services.Interfaces.Product;
+@using Blazor.Shop.Model.LogicalEntities;
+@using Blazor.Eshop.Shared
+
+@inject IProductService ProductService
+
+<MudPaper Class="product-gallery pa-3" Elevation="0">
+
+    @if (_isLoading)
+    {
+        <MudSkeleton SkeletonType="SkeletonType.Rectangle"
+                     Width="100%"
+                     Height="500px" />
+
+        <MudStack Row="true" Spacing="1" Class="mt-3">
+            @for (var i = 0; i < 4; i++)
+            {
+                <MudSkeleton SkeletonType="SkeletonType.Rectangle"
+                             Width="76px"
+                             Height="76px" />
+            }
+        </MudStack>
+    }
+    else if (_selectedImage is null)
+    {
+        <div class="image-placeholder">
+            <MudIcon Icon="@Icons.Material.Filled.ImageNotSupported"
+                     Size="Size.Large"
+                     Color="Color.Secondary" />
+
+            <MudText Typo="Typo.body1" Color="Color.Secondary">
+                No product image available
+            </MudText>
+        </div>
+    }
+    else
+    {
+        <div class="main-image-container">
+            <MudIconButton Icon="@Icons.Material.Filled.ChevronLeft"
+                           Class="image-navigation image-navigation-left"
+                           Disabled="@(_images.Count <= 1)"
+                           OnClick="SelectPreviousImage"
+                           aria-label="Previous image" />
+
+            <img src="@GetImageUrl(_selectedImage)"
+                 alt="@GetImageAlt(_selectedImage)"
+                 class="main-product-image" />
+
+            <MudIconButton Icon="@Icons.Material.Filled.ChevronRight"
+                           Class="image-navigation image-navigation-right"
+                           Disabled="@(_images.Count <= 1)"
+                           OnClick="SelectNextImage"
+                           aria-label="Next image" />
+        </div>
+
+        @if (_images.Count > 1)
+        {
+            <div class="thumbnail-list mt-3">
+                @foreach (var productImage in _images)
+                {
+                    <button type="button"
+                            class="@GetThumbnailClass(productImage)"
+                            @onclick="() => SelectImage(productImage)"
+                            aria-label="Select product image">
+                        <img src="@GetImageUrl(productImage)"
+                             alt="@GetImageAlt(productImage)"
+                             class="thumbnail-image" />
+                    </button>
+                }
+            </div>
+        }
+    }
+</MudPaper>
+
+@code {
+    [Parameter]
+    public long ProductId { get; set; }
+
+    /*
+     * Change this method if your images are stored differently.
+     *
+     * Example for a URL/path:
+     * image => $"/images/products/{image.eshopImage.IdImage}.jpg"
+     *
+     * Example for base64 data:
+     * image => $"data:image/jpeg;base64,{image.ImageData.Data}"
+     */
+    [Parameter, EditorRequired]
+    public Func<ProductImage, string> ImageUrl { get; set; } = default!;
+
+    [Parameter]
+    public Func<ProductImage, string>? ImageAlt { get; set; }
+
+    public Product? Prod { get; private set; }
+
+    private readonly List<ProductImage> _images = [];
+    private ProductImage? _selectedImage;
+    private CancellationTokenSource? _loadCancellationTokenSource;
+    private bool _isLoading;
+    private long? _loadedProductId;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (_loadedProductId == ProductId)
+            return;
+
+        _loadedProductId = ProductId;
+
+        _loadCancellationTokenSource?.Cancel();
+        _loadCancellationTokenSource?.Dispose();
+        _loadCancellationTokenSource = new CancellationTokenSource();
+
+        _isLoading = true;
+        _images.Clear();
+        _selectedImage = null;
+
+        try
+        {
+            Prod = await ProductService.GetProductAsync(
+                ProductId,
+                _loadCancellationTokenSource.Token);
+
+            var productImages = Prod?.eshopImages ?? [];
+
+            _images.AddRange(
+                productImages
+                    .OrderByDescending(x => x.eshopImage.Cover == 1)
+                    .ThenBy(x => x.eshopImage.IdImage));
+
+            _selectedImage =
+                _images.FirstOrDefault(x => x.eshopImage.Cover == 1)
+                ?? _images.FirstOrDefault();
+        }
+        catch (OperationCanceledException)
+        {
+            // A newer ProductId is being loaded.
+        }
+        finally
+        {
+            _isLoading = false;
+        }
+    }
+
+    private string GetImageUrl(ProductImage image)
+        => ImageUrl(image);
+
+    private string GetImageAlt(ProductImage image)
+        => ImageAlt?.Invoke(image) ?? $"Product {ProductId} image";
+
+    private void SelectImage(ProductImage image)
+        => _selectedImage = image;
+
+    private void SelectPreviousImage()
+    {
+        if (_selectedImage is null || _images.Count < 2)
+            return;
+
+        var currentIndex = _images.IndexOf(_selectedImage);
+        var previousIndex = (currentIndex - 1 + _images.Count) % _images.Count;
+
+        _selectedImage = _images[previousIndex];
+    }
+
+    private void SelectNextImage()
+    {
+        if (_selectedImage is null || _images.Count < 2)
+            return;
+
+        var currentIndex = _images.IndexOf(_selectedImage);
+        var nextIndex = (currentIndex + 1) % _images.Count;
+
+        _selectedImage = _images[nextIndex];
+    }
+
+    private string GetThumbnailClass(ProductImage image)
+        => ReferenceEquals(image, _selectedImage)
+            ? "thumbnail-button thumbnail-selected"
+            : "thumbnail-button";
+
+    public void Dispose()
+    {
+        _loadCancellationTokenSource?.Cancel();
+        _loadCancellationTokenSource?.Dispose();
+    }
+}

@@ -1,0 +1,254 @@
+﻿@page "/product-attributes/new"
+@page "/product-attributes/{Id:long}"
+@using Blazor.Shop.Model.LogicalEntities
+@using Blazor.Shop.Model.Db.Models
+@using Blazor.Shop.Services.Interfaces.Product
+@using System.Globalization
+@inject IProductAttributeService Service
+@inject NavigationManager Nav
+@inject ISnackbar Snackbar
+
+<MudPaper Class="pa-6">
+    <MudStack Row="true" AlignItems="@AlignItems.Center" Justify="@Justify.SpaceBetween" Class="mb-4">
+        <MudText Typo="Typo.h5">@(_isNew ? "Add Product Attribute" : $"Edit Product Attribute #{_dto.Attribute.IdProductAttribute}")</MudText>
+        <MudStack Row="true" Spacing="2">
+            <MudButton Variant="Variant.Outlined" Color="Color.Default" OnClick="@Back">Back</MudButton>
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="@Save" Disabled="@_saving">Save</MudButton>
+        </MudStack>
+    </MudStack>
+
+    <EditForm Model="@_dto" OnValidSubmit="@Save" Context="parentContext" EditContext="@_ec">
+        <DataAnnotationsValidator />
+        <MudCard Class="mb-4">
+            <MudCardContent>
+                <MudGrid>
+                    <MudItem xs="12" md="6"><MudTextField @bind-Value="_dto.Attribute.Reference" Label="Reference" /></MudItem>
+
+                    <MudItem xs="12" md="6"><MudTextField @bind-Value="_dto.Attribute.SupplierReference" Label="Supplier Reference" /></MudItem>
+                    <MudItem xs="12" md="6"><MudTextField @bind-Value="_dto.Attribute.Ean13" Label="EAN13" /></MudItem>
+                    <MudItem xs="12" md="6"><MudTextField @bind-Value="_dto.Attribute.Isbn" Label="ISBN" /></MudItem>
+                    <MudItem xs="12" md="6"><MudTextField @bind-Value="_dto.Attribute.Upc" Label="UPC" /></MudItem>
+                    <MudItem xs="12" md="6"><MudTextField @bind-Value="_dto.Attribute.Mpn" Label="MPN" /></MudItem>
+
+                    <MudItem xs="12" md="4"><MudNumericField T="decimal" @bind-Value="_dto.Attribute.WholesalePrice" Label="Wholesale Price" Required="true" Adornment="Adornment.Start" AdornmentText="€" /></MudItem>
+                    <MudItem xs="12" md="4"><MudNumericField T="decimal" @bind-Value="_dto.Attribute.Price" Label="Price" Required="true" Adornment="Adornment.Start" AdornmentText="€" /></MudItem>
+                    <MudItem xs="12" md="4"><MudNumericField T="decimal"  @bind-Value="_dto.Attribute.Ecotax" Label="Ecotax" Adornment="Adornment.Start" AdornmentText="€" /></MudItem>
+
+                    <MudItem xs="12" md="4"><MudNumericField T="decimal"  @bind-Value="_dto.Attribute.Weight" Label="Weight" Adornment="Adornment.End" AdornmentText="kg" /></MudItem>
+                    <MudItem xs="12" md="4"><MudNumericField T="decimal"  @bind-Value="_dto.Attribute.UnitPriceImpact" Label="Unit Price Impact" Adornment="Adornment.Start" AdornmentText="€" /></MudItem>
+                    <MudItem xs="12" md="4" Class="d-flex align-center">
+                        <MudSwitch T="byte?" @bind-Checked="_dto.Attribute.DefaultOn" Color="Color.Primary" Label="Default On" />
+                    </MudItem>
+
+                    <MudItem xs="12" md="4"><MudNumericField T="long" @bind-Value="_dto.Attribute.MinimalQuantity" Label="Minimal Quantity" Required="true" /></MudItem>
+                    <MudItem xs="12" md="4"><MudNumericField T="int?" @bind-Value="_dto.Attribute.LowStockThreshold" Label="Low Stock Threshold" /></MudItem>
+                    <MudItem xs="12" md="4"><MudNumericField T="short" @bind-Value="_dto.Attribute.LowStockAlert" Label="Low Stock Alert" /></MudItem>
+
+                    <MudItem xs="12" md="6">
+                        <MudDatePicker Date="@_availableDate" Label="Available Date" @DateFormat="_dateFormat" TextChanged="DatePickerTextChanged" />
+                    </MudItem>
+                </MudGrid>
+            </MudCardContent>
+        </MudCard>
+        <MudTabs Rounded="true">
+            <!-- LANG TAB -->
+            <MudTabPanel Text="Languages">
+                <MudTable Items="_dto.EshopProductAttributeLang" Dense="true" Hover="true">
+                    <HeaderContent>
+                        <MudTh>Lang Id</MudTh>
+                        <MudTh>Available Now</MudTh>
+                        <MudTh>Available Later</MudTh>
+                        <MudTh></MudTh>
+                    </HeaderContent>
+                    <RowTemplate>
+                        <MudTd><MudNumericField DataLabel="Language Id" T="long" Value="context.IdLang" ValueChanged="@(v => { context.IdLang = v; MarkDirty(); })" /></MudTd>
+                        <MudTd><MudTextField @bind-Value="context.AvailableNow" /></MudTd>
+                        <MudTd><MudTextField @bind-Value="context.AvailableLater" /></MudTd>
+                        <MudTd><MudIconButton Icon="@Icons.Material.Filled.Delete" Color="Color.Error" OnClick="@(()=>_dto.EshopProductAttributeLang.Remove(context))" /></MudTd>
+                    </RowTemplate>
+                </MudTable>
+                <MudButton StartIcon="@Icons.Material.Filled.Add" OnClick="@(()=>_dto.EshopProductAttributeLang.Add(new(){ IdLang = 0 }))">Add language row</MudButton>
+            </MudTabPanel>
+
+            <!-- IMAGES TAB -->
+            <MudTabPanel Text="Images">
+                <MudTable Items="_dto.EshopProductAttributeImage" Dense="true" Hover="true">
+                    <HeaderContent><MudTh>Image Id</MudTh>
+                        <MudTh></MudTh></HeaderContent>
+                    <RowTemplate>
+                        <MudTd><MudNumericField T="long" Value="@context.IdImage" ValueChanged="@(v => { context.IdImage = v; MarkDirty(); })" /></MudTd>
+                        <MudTd><MudIconButton Icon="@Icons.Material.Filled.Delete" Color="Color.Error" OnClick="@(()=>_dto.EshopProductAttributeImage.Remove(context))" /></MudTd>
+                    </RowTemplate>
+                </MudTable>
+                <MudButton StartIcon="@Icons.Material.Filled.Add" OnClick="@(()=>_dto.EshopProductAttributeImage.Add(new()))">Add image row</MudButton>
+            </MudTabPanel>
+
+            <!-- COMBINATIONS TAB -->
+            <MudTabPanel Text="Combinations">
+                <MudTable Items="_dto.EshopProductAttributeCombinations" Dense="true" Hover="true">
+                    <HeaderContent>
+                        <MudTh>Attribute Id</MudTh>
+                        <MudTh></MudTh>
+                    </HeaderContent>
+                    <RowTemplate>
+                        <MudTd><MudNumericField T="long" Value="@context.IdAttribute" ValueChanged="@(v => { context.IdAttribute = v; MarkDirty(); })" /></MudTd>
+                        <MudTd><MudIconButton Icon="@Icons.Material.Filled.Delete" Color="Color.Error" OnClick="@(()=>_dto.EshopProductAttributeCombinations.Remove(context))" /></MudTd>
+                    </RowTemplate>
+                </MudTable>
+                <MudButton StartIcon="@Icons.Material.Filled.Add" OnClick="@(()=>_dto.EshopProductAttributeCombinations.Add(new()))">Add combination row</MudButton>
+            </MudTabPanel>
+
+            <!-- SHOP OVERRIDES TAB -->
+            <MudTabPanel Text="Shop Overrides">
+                <MudTable Items="_dto.EshopProductAttributeShop" Dense="true" Hover="true">
+                    <HeaderContent>
+                        <MudTh>Shop Id</MudTh>
+                        <MudTh>Wholesale</MudTh>
+                        <MudTh>Price</MudTh>
+                        <MudTh>Ecotax</MudTh>
+                        <MudTh>Weight</MudTh>
+                        <MudTh>Unit Impact</MudTh>
+                        <MudTh>Default</MudTh>
+                        <MudTh>Min Qty</MudTh>
+                        <MudTh>Low Thresh</MudTh>
+                        <MudTh>Low Alert</MudTh>
+                        <MudTh>Available</MudTh>
+                        <MudTh></MudTh>
+                    </HeaderContent>
+                    <RowTemplate>
+                        <MudTd>
+                            <MudNumericField T="long" Value="@context.IdShop" ValueChanged="@(v => { context.IdShop = v; MarkDirty(); })" />
+                        </MudTd>
+                        <MudTd><MudNumericField T="decimal" Value="@context.WholesalePrice" ValueChanged="@(v => { context.WholesalePrice = v; MarkDirty(); })" /></MudTd>
+                        <MudTd><MudNumericField T="decimal" Value="@context.Price" ValueChanged="@(v => { context.Price = v; MarkDirty(); })" /></MudTd>
+                        <MudTd><MudNumericField T="decimal" Value="@context.Ecotax" ValueChanged="@(v => { context.Ecotax = v; MarkDirty(); })" /></MudTd>
+                        <MudTd><MudNumericField T="decimal" Value="@context.Weight" ValueChanged="@(v => { context.Weight = v; MarkDirty(); })" /></MudTd>
+                        <MudTd><MudNumericField T="decimal" Value="@context.UnitPriceImpact" ValueChanged="@(v => { context.UnitPriceImpact = v; MarkDirty(); })" /></MudTd>
+                        <MudTd><MudSwitch T="byte?" @bind-Checked="@context.DefaultOn" Color="Color.Primary"/></MudTd>
+                        <MudTd><MudNumericField T="long" Value="@context.MinimalQuantity" ValueChanged="@(v => { context.MinimalQuantity = v; MarkDirty(); })" /></MudTd>
+                        <MudTd><MudNumericField T="int?" Value="@context.LowStockThreshold" ValueChanged="@(v => { context.LowStockThreshold = v; MarkDirty(); })" /></MudTd>
+                        <MudTd><MudNumericField T="short" Value="@context.LowStockAlert" ValueChanged="@(v => { context.LowStockAlert = v; MarkDirty(); })" /></MudTd>
+                        <MudTd>
+                            <MudDatePicker Date="@ToDateTime(context.AvailableDate)" TextChanged="@(d => { context.AvailableDate = FromDateTime(d); MarkDirty(); })" />
+                        </MudTd>
+                        <MudTd><MudIconButton Icon="@Icons.Material.Filled.Delete" Color="Color.Error" OnClick="@(()=>_dto.EshopProductAttributeShop.Remove(context))" /></MudTd>
+                    </RowTemplate>
+                </MudTable>
+                <MudButton StartIcon="@Icons.Material.Filled.Add" OnClick="@(()=>_dto.EshopProductAttributeShop.Add(new(){ MinimalQuantity = 1 }))">Add shop override</MudButton>
+            </MudTabPanel>
+
+        </MudTabs>
+        <ValidationSummary />
+    </EditForm>
+</MudPaper>
+
+@code {
+
+    [Parameter] 
+    public long? Id { get; set; }
+
+    private bool _isNew => !Id.HasValue;
+    private bool _saving;
+    private EditContext? _ec;
+    private string _dateFormat = "dd.MM.yyyy";
+    private  Blazor.Shop.Model.LogicalEntities.ProductAttributes _dto = new();
+    private DateTime? _availableDate;
+    protected override async Task OnInitializedAsync()
+    {
+        _ec = new EditContext(_dto);
+        if (_isNew) return;
+
+        var dto = await Service.GetAsync(Id!.Value);
+        if (dto is null)
+        {
+            Snackbar.Add($"Product Attribute #{Id} not found.", Severity.Error);
+            Back();
+            return;
+        }
+
+        _dto = dto;
+        _ec = new EditContext(_dto);
+        _availableDate = ToDateTime(_dto.Attribute.AvailableDate);
+    }
+
+    private async Task Save()
+    {
+        if (_ec is null || !_ec.Validate())
+        {
+            Snackbar.Add("Please fix validation errors.", Severity.Warning);
+            return;
+        }
+
+        _saving = true;
+        try
+        {
+            _dto.Attribute.AvailableDate = FromDateTime(_availableDate.ToString());
+
+            if (_isNew)
+            {
+                var newId = await Service.CreateAsync(_dto);
+                Snackbar.Add("Created successfully.", Severity.Success);
+                Nav.NavigateTo($"/product-attributes/{newId}", replace: true);
+            }
+            else
+            {
+                await Service.UpdateAsync(_dto);
+                Snackbar.Add("Saved successfully.", Severity.Success);
+            }
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add($"Save failed: {ex.Message}", Severity.Error);
+        }
+        finally
+        {
+            _saving = false;
+        }
+    }
+
+    private void Back() => Nav.NavigateTo("/product-attributes");
+
+    private void DatePickerTextChanged(string value)
+    {
+        if (value == null || value.Length < 6)
+        {
+            _availableDate = null;
+        }
+        else
+        {
+            string[] formats = { "ddMMyy", "dd.MM.yyyy", "dd.M.yyyy", "d.MM.yyyy", "d.M.yyyy", "dd.MM.yy", "dd.M.yy", "d.MM.yy", "d.M.yy" };
+            if (DateTime.TryParseExact(value, formats, CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTime validDate))
+            {
+                _availableDate = validDate;
+            }
+            else
+            {
+                _availableDate = null;
+            }
+        }
+    }
+    private static DateTime? ToDateTime(DateOnly? d) => d.HasValue ? d.Value.ToDateTime(TimeOnly.MinValue) : null;
+
+
+    private static DateOnly? FromDateTime(string value)
+    {
+        DateOnly? result = null;
+        if (value == null || value.Length < 6)
+        {
+            return result;
+        }
+        else
+        {
+            if (DateOnly.TryParseExact(value, "dd.MM.yyyy", out DateOnly dValue))
+            {
+                return dValue;
+            }
+            else
+            {
+                return null;
+            }
+        }
+    }
+
+    private void MarkDirty() => _ec?.NotifyValidationStateChanged();
+}

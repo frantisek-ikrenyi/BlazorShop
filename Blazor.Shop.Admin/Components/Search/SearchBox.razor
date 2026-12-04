@@ -1,0 +1,19 @@
+﻿<table style="width:100%">
+	<tr>
+		<td><input class="form-control" style="max-width: 250px;" placeholder="Search..." @bind="searchItem" /></td>
+		<td><button style="color: white" @onclick="OnSearchClicked">&nbsp;Search&nbsp;</button></td>
+	</tr>
+</table>
+@code {
+
+	[Parameter]
+	public EventCallback<string> OnSearch { get; set; }
+
+	private string searchItem;
+
+	private async Task OnSearchClicked()
+	{
+		await OnSearch.InvokeAsync(searchItem);
+	}
+
+}

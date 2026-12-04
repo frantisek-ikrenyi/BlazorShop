@@ -1,0 +1,195 @@
+﻿@page "/Products"
+@using Blazor.Shop.Admin.Data
+@using Blazor.Shop.Model.LogicalEntities
+@using Blazor.Shop.Services.Interfaces.Category
+@using Blazor.Shop.Services.Interfaces.Language
+@using Blazor.Shop.Services.Interfaces.Shop
+@using Blazor.Shop.Services.Interfaces.Product
+
+@inject NavigationManager NavigationManager
+@inject IShopService _shopService
+@inject ILanguageService _languageService
+@inject IProductService _productService
+
+<table>
+    <tr>
+        <td style="min-width:250px;max-width:250px;">
+            <MudSelect @bind-Value="shopSelected" Label="Select Shop" HelperText="String" Placeholder="Please Select">
+                @foreach (var shop in DataShops)
+                {
+                    <MudSelectItem Value="@shop.ShopInfo.IdShop.ToString()">@shop.ShopInfo.Name</MudSelectItem>
+                }
+            </MudSelect>
+        </td>
+        <td>&nbsp;&nbsp;</td>
+        <td style="min-width:250px;max-width:250px;">
+            <MudSelect @bind-Value="langSelected" Label="Select Language" HelperText="String" Placeholder="Please Select">
+                @foreach (var lang in DataLanguages)
+                {
+                    <MudSelectItem Value="@lang.Lang.IdLang.ToString()">@lang.Lang.Name</MudSelectItem>
+                }
+            </MudSelect>
+        </td>
+        <td style="min-width:250px;max-width:250px;">
+            <MudButton OnClick="AddProduct">Add Product</MudButton>
+        </td>
+    </tr>
+</table>
+
+<MudTable ReadOnly=false CanCancelEdit=true @bind-SelectedItem="selectedItem1" OnCommitEditClick="OnCommit"  Items="@DataProducts">
+    <ToolBarContent>
+        <MudText Typo="Typo.h6">List of Products</MudText>
+    </ToolBarContent>
+    <HeaderContent>
+        <MudTh>Id</MudTh>
+        <MudTh>Image</MudTh>
+        <MudTh>Name</MudTh>
+        <MudTh>Reference</MudTh>
+        <MudTh>Category</MudTh>
+        <MudTh>Price (tax excl.)</MudTh>
+        <MudTh>Price (tax incl.)</MudTh>
+        <MudTh>Quantity</MudTh>
+        <MudTh>Status</MudTh>
+        <MudTh>Link To Edit</MudTh>
+        <MudTh>Actions</MudTh>
+    </HeaderContent>
+    <RowTemplate>
+        <MudTd DataLabel="IdProduct">@context.EshopProduct.IdProduct</MudTd>
+        @if(context.eshopImages.FirstOrDefault()?.eshopEshopImage.Data != null)
+        {
+            <MudTd DataLabel="Image"><img style="width:100px; height:80px;" src="data:image/jpeg;base64,@context.eshopImages.FirstOrDefault()?.eshopEshopImage.Data" /></MudTd>
+        }
+        else
+        {
+            <MudTd DataLabel="Image"></MudTd>
+        }
+
+        <MudTd DataLabel="Name">@context.eshopProductLangs.FirstOrDefault(t => t.IdProduct == context.EshopProduct.IdProduct && t.IdShop.ToString() == shopSelected && t.IdLang.ToString() == langSelected)?.Name</MudTd>
+        <MudTd DataLabel="Reference">@context.EshopProduct.Reference</MudTd>
+        <MudTd DataLabel="Category">@context.EshopProduct.IdCategoryDefault</MudTd>
+        <MudTd DataLabel="Price (tax excl.)">@context.EshopProduct.WholesalePrice</MudTd>
+        <MudTd DataLabel="Price (tax incl.)">@context.EshopProduct.Price</MudTd>
+        <MudTd DataLabel="Quantity">@context.EshopProduct.Quantity</MudTd>
+        <MudTd DataLabel="Status">@context.EshopProduct.Active</MudTd>
+        <MudTd DataLabel="EditLink"><a href="/product_detail/@context.EshopProduct.IdProduct">Edit</a></MudTd>
+        <MudTd DataLabel="Actions">
+            @if (context.Edited)
+            {
+                <MudIcon Icon="@Icons.Material.Filled.CheckBox" Title="Saved"></MudIcon>
+            }
+            else
+            {
+                <MudIcon Icon="@Icons.Material.Filled.CheckBoxOutlineBlank" Title="Not Saved"></MudIcon>
+            }
+        </MudTd>
+    </RowTemplate>
+    <RowEditingTemplate>
+        <MudTd DataLabel="IdProduct">@context.EshopProduct.IdProduct</MudTd>
+        @if (context.eshopImages.FirstOrDefault()?.eshopEshopImage.Data != null)
+        {
+            <MudTd DataLabel="Image"><img style="width:100px; height:80px;" src="data:image/jpeg;base64,@context.eshopImages.FirstOrDefault()?.eshopEshopImage.Data" /></MudTd>
+        }
+        else
+        {
+            <MudTd DataLabel="Image"></MudTd>
+        }
+        @if (context.eshopProductLangs.FirstOrDefault(t => t.IdProduct == context.EshopProduct.IdProduct && t.IdShop.ToString() == shopSelected && t.IdLang.ToString() == langSelected) != null)
+        {
+            <MudTd DataLabel="Name">@context.eshopProductLangs.FirstOrDefault(t => t.IdProduct == context.EshopProduct.IdProduct && t.IdShop.ToString() == shopSelected && t.IdLang.ToString() == langSelected).IdProduct</MudTd>
+        }
+        else
+        {
+            <MudTd DataLabel="Name"></MudTd>
+        }
+        <MudTd DataLabel="Reference">@context.EshopProduct.Reference</MudTd>
+        <MudTd DataLabel="Category">
+            <MudNumericField @bind-Value="@context.EshopProduct.IdCategoryDefault" Required Min="0" />   
+        </MudTd>
+        <MudTd DataLabel="Price (tax excl.)">
+            <MudNumericField @bind-Value="@context.EshopProduct.WholesalePrice" Required Min="0" />
+        </MudTd>
+        <MudTd DataLabel="Price (tax incl.)">
+            <MudNumericField @bind-Value="@context.EshopProduct.Price" Required Min="0" />
+        </MudTd>
+        <MudTd DataLabel="Quantity">
+            <MudNumericField @bind-Value="@context.EshopProduct.Quantity" Required Min="0" />
+        </MudTd>
+        <MudTd DataLabel="Status">
+            <MudCheckBox @bind-Value="@context.EshopProduct.Active" />
+        </MudTd>
+        <MudTd DataLabel="Actions">
+            @if (context.Edited)
+            {
+                <MudIcon Icon="@Icons.Material.Filled.CheckBox" Title="Saved"></MudIcon>
+            }
+            else
+            {
+                <MudIcon Icon="@Icons.Material.Filled.CheckBoxOutlineBlank" Title="Not Saved"></MudIcon>
+            }
+        </MudTd>
+    </RowEditingTemplate>
+    <PagerContent>
+        <MudTablePager PageSizeOptions="new int[] { 10, 25, 50, 100, int.MaxValue }"
+        RowsPerPageString="@rowsPerPageString"
+        InfoFormat="@infoFormat"
+        AllItemsText="@allItemsText"
+        HorizontalAlignment="@horizontalAlignment"
+        HideRowsPerPage="@hideRowsPerPage"
+        HidePageNumber="@hidePageNumber"
+        HidePagination="@hidePagination" />
+    </PagerContent>
+</MudTable>
+<br />
+<br />
+@code {
+
+    private async Task OnCommit(object element)
+    {
+        var prod = (Product)element;
+        prod.Edited = true;
+        var edit = await _productService.UpdateAsync(prod, default).ConfigureAwait(false);
+    }
+
+    private HorizontalAlignment horizontalAlignment = HorizontalAlignment.Right;
+    private bool hidePageNumber = false;
+    private bool hidePagination = false;
+    private bool hideRowsPerPage = false;
+    private string rowsPerPageString = "Rows per page:";
+    private string infoFormat = "{first_item}-{last_item} of {all_items}";
+    private string allItemsText = "All";
+
+    public String shopSelected { get; set; }
+    public String langSelected { get; set; }
+
+    public Product selectedItem1 { get; set; }
+
+    public List<Product> DataProducts { get; set; }
+    public List<Shop> DataShops { get; set; }
+    public List<Language> DataLanguages { get; set; }
+
+
+    public void AddProduct()
+    {
+        NavigationManager.NavigateTo("/product_detail/new",false);   
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+
+        var allShops = await _shopService.GetShops();
+        DataShops = new List<Shop>();
+        DataShops.AddRange(allShops);
+
+        var allLanguages = await _languageService.GetLanguages();
+        DataLanguages = new List<Language>();
+        DataLanguages.AddRange(allLanguages);
+
+        var allProducts = await _productService.GetAllProducts(new CancellationToken());
+        DataProducts = new List<Product>();
+        DataProducts.AddRange(allProducts);
+
+        shopSelected = DataShops.First().ShopInfo.IdShop.ToString();
+        langSelected = DataLanguages.First().Lang.IdLang.ToString();
+    }
+}
+
