@@ -22,6 +22,8 @@ namespace Blazor.Eshop.Shared
             emptyCart.CartInfo.SessionId = sessionId;
             emptyCart.CartInfo.IdCart = Guid.NewGuid().ToString();
             emptyCart.CartInfo.IdShop = shopId;
+            emptyCart.Products = new List<CartItem>();
+            emptyCart.CartRules = new List<CartRule>();
             await cartService.InsertAsync(emptyCart,ct);
             List<CartLine> lines = new List<CartLine>();
             CartSnapshot result = new CartSnapshot(emptyCart.CartInfo.IdCart, lines.ToImmutableArray());

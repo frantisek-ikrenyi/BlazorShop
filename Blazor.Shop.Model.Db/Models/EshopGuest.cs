@@ -36,4 +36,6 @@ public partial class EshopGuest
     public string? AcceptLanguage { get; set; }
 
     public short MobileTheme { get; set; }
+
+    public required string GuestUniqueId { get; set; }
 }

@@ -1,4 +1,7 @@
-﻿@using Blazor.Eshop.Components.Layout
+﻿@using System.Buffers.Binary
+@using System.Net
+@using System.Net.Sockets
+@using Blazor.Eshop.Components.Layout
 <!DOCTYPE html>
 <html lang="en">
 
@@ -20,7 +23,7 @@
 
 
 <body>
-    <Routes @rendermode="RenderModeForPage" />
+    <Routes @rendermode="RenderModeForPage" GuestIpv4="@GuestIpv4" />
     <!-- Monaco support -->
     <script src="_content/BlazorMonaco/jsInterop.js"></script>
     @* <script>require.config({ paths: { 'vs': '_content/BlazorMonaco/lib/monaco-editor/min/vs' } });</script> *@
@@ -50,6 +53,20 @@
 
     [CascadingParameter]
     private HttpContext HttpContext { get; set; } = default!;
+
+
+    private long? GuestIpv4 =>
+        ToIpv4Number(HttpContext?.Connection.RemoteIpAddress);
+
+    private static long? ToIpv4Number(IPAddress? address)
+    {
+        if (address?.IsIPv4MappedToIPv6 == true)
+            address = address.MapToIPv4();
+
+        return address?.AddressFamily == AddressFamily.InterNetwork
+            ? BinaryPrimitives.ReadUInt32BigEndian(address.GetAddressBytes())
+            : null;
+    }
 
     private IComponentRenderMode? RenderModeForPage =>
         HttpContext.Request.Path.StartsWithSegments("/Account")

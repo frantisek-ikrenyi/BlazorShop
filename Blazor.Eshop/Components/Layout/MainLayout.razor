@@ -1,8 +1,17 @@
 ﻿@using Blazor.Eshop.Shared
+@using Blazor.Shop.Model.LogicalEntities
+@using Blazor.Shop.Services.Interfaces.StoreFrontVisitTracker
+@using Microsoft.EntityFrameworkCore.Metadata.Internal
+@using Microsoft.JSInterop
+
+
 @inherits LayoutComponentBase
 
 @inject ShopContextService ShopContextService
 @inject ICartStore cartStore
+@inject NavigationManager Navigation
+@inject IStorefrontVisitTracker VisitTracker
+@inject IJSRuntime JS
 
 @if (_loaded)
 {
@@ -32,8 +41,12 @@
     </div>
 }
 @code{
+    [CascadingParameter(Name = "GuestIpv4")]
+    private long? GuestIpv4 { get; set; }
+
     private bool _loaded;
 
+    private string? _lastTrackedPath;
 
     protected override async Task OnInitializedAsync()
     {
@@ -48,10 +61,37 @@
             if (ShopContextService.IsSessionIdEmpty())
             {
                 await ShopContextService.SetSessionIdAsync(Guid.NewGuid().ToString());
+                await ShopContextService.SetGuestUniqueId(Guid.NewGuid().ToString());
                 await cartStore.CreateEmptyStore(ShopContextService.Context.context.SessionId.ToString(), ShopContextService.Context.ShopId, default);
             }
             _loaded = true;
             StateHasChanged();
         }
+        if (!_loaded)
+            return;
+
+        // Drop query strings and fragments so tokens and search terms
+        // are excluded from the recorded URL.
+        var path = new Uri(Navigation.Uri).AbsolutePath;
+
+        if (string.Equals(path, _lastTrackedPath, StringComparison.Ordinal))
+            return;
+
+        _lastTrackedPath = path;
+
+        await using var module = await JS.InvokeAsync<IJSObjectReference>("import", "./js/visitor-info.js");
+
+        var extRef = await module.InvokeAsync<string?>("readExternalReferrer");
+        if(extRef == null)
+        {
+            extRef = string.Empty;
+        }
+        long ip = 0;
+        if(GuestIpv4 != null)
+        {
+            ip = GuestIpv4.Value;
+        }
+        var browser = await module.InvokeAsync<BrowserVisitorInfo>("readVisitorInfo", ShopContextService.Context.context.Language, ShopContextService.Context.ShopId, ip, extRef);
+        await VisitTracker.RecordPageViewAsync(ShopContextService.Context.GuestId, browser, path);
     }
 }

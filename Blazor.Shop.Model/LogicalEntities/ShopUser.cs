@@ -9,7 +9,7 @@ namespace Blazor.Shop.Model.LogicalEntities
     public class ShopUser
     {
         public EshopGuest GuestUser { get; set; }
-        public EshopCustomer Customer { get; set; }
+        public Customer CustomerShop { get; set; }
         public AspNetUser LoggedUser { get; set; }
     }
 }

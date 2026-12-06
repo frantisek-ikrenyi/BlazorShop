@@ -1,0 +1,486 @@
+﻿@page "/customers/{CustomerId:long}"
+@namespace Blazor.Shop.Admin.Components.Pages
+@attribute [Authorize(Policy = "CustomerView")]
+@implements IDisposable
+@using System
+@using System.Globalization
+@using System.Linq
+@using System.Threading
+@using System.Threading.Tasks
+@using Blazor.Shop.Model.LogicalEntities
+@using Blazor.Shop.Services.Interfaces.Customer
+@using Microsoft.AspNetCore.Authorization
+@using Microsoft.AspNetCore.Components
+@using Microsoft.AspNetCore.Components.Web
+@using Microsoft.Extensions.Logging
+@using MudBlazor
+@inject ICustomerViewSource Source
+@inject ILogger<CustomerDetail> Logger
+
+<PageTitle>Customer details</PageTitle>
+
+<div class="cv">
+    @if (_loading)
+    {
+        <p role="status">Loading customer…</p>
+    }
+    else if (_loadFailed)
+    {
+        <MudAlert Severity="Severity.Error">Customer details could not be loaded.</MudAlert>
+    }
+    else if (_view is { } view && view.Customer.Data.CustomerItem is { } customer)
+    {
+        var messages = view.Customer.Data.Threads?
+            .SelectMany(thread => (thread.Messages ?? []).Select(message => (Thread: thread, Message: message)))
+            .OrderByDescending(row => row.Message.Message.DateAdd).ToArray();
+
+        <header class="cv-header">
+            <div>
+                <nav aria-label="Breadcrumb"><a href="customers">Customers</a> <span aria-hidden="true">/</span> <span aria-current="page">#@CustomerId</span></nav>
+                <h1>@customer.Firstname @customer.Lastname</h1>
+                <p>@customer.Email</p>
+            </div>
+            <div class="cv-actions">
+                @if (!string.IsNullOrWhiteSpace(view.EditCustomerUrl))
+                {
+                    <MudButton Href="@view.EditCustomerUrl" Color="Color.Primary" Variant="Variant.Filled">Edit customer</MudButton>
+                }
+                @if (!string.IsNullOrWhiteSpace(view.HelpUrl))
+                {
+                    <MudButton Href="@view.HelpUrl" Variant="Variant.Outlined">Help</MudButton>
+                }
+            </div>
+        </header>
+
+        <dl class="cv-summary" aria-label="Customer summary">
+            <div><dt>Account status</dt><dd>@(Convert.ToBoolean(customer.Active) ? "Active" : "Inactive")</dd></div>
+            <div><dt>Account type</dt><dd>@(Convert.ToBoolean(customer.IsGuest) ? "Guest" : "Registered")</dd></div>
+            <div><dt>Valid orders</dt><dd>@(view.Customer.Orders is { } orders ? orders.Count(o => o.OrderInfo.Valid != 0).ToString() : "—")</dd></div>
+            <div><dt>Invalid orders</dt><dd>@(view.Customer.Orders is { } allOrders ? allOrders.Count(o => o.OrderInfo.Valid == 0).ToString() : "—")</dd></div>
+        </dl>
+
+        <div class="cv-columns">
+            <div class="cv-stack">
+                <section class="cv-panel" aria-labelledby="cv-orders">
+                    <h2 id="cv-orders">Orders</h2>
+                    @{
+                        var ordersRows = view.Customer.Orders?.OrderByDescending(o => o.OrderInfo.DateAdd).ToArray();
+                    }
+                    @if (ordersRows is null)
+                    {
+                        <p class="cv-empty">Data unavailable.</p>
+                    }
+                    else if (!ordersRows.Any())
+                    {
+                        <p class="cv-empty">No records found.</p>
+                    }
+                    else
+                    {
+                        <div class="cv-scroll" tabindex="0" role="region" aria-labelledby="cv-orders">
+                            <table>
+                                <thead><tr><th scope="col">Order</th><th scope="col">Date</th><th scope="col">Payment</th><th scope="col">Status</th><th scope="col">Items</th><th scope="col">Total (tax incl.)</th><th scope="col">Details</th></tr></thead>
+                                <tbody>
+                                    @foreach (var row in ordersRows)
+                                    {
+                                        <tr>
+                                            <td>@row.Id</td>
+                                            <td>@Date(row.OrderInfo.DateAdd)</td>
+                                            <td>@row.OrderInfo.Payment</td>
+                                            <td>@Status(row)</td>
+                                            <td>@row.Lines.Count</td>
+                                            <td>@Amount(row.OrderInfo.TotalPaidTaxIncl, Currency(view, row.OrderInfo.IdCurrency))</td>
+                                            <td>
+                                                @if (view.OrderUrl?.Invoke(row.Id) is { Length: > 0 } url)
+                                                {
+                                                    <a href="@url" aria-label="@($"View details for #{row.Id}")">View</a>
+                                                }
+                                                else
+                                                {
+                                                    <span>—</span>
+                                                }
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    }
+                </section>
+                <section class="cv-panel" aria-labelledby="cv-carts">
+                    <h2 id="cv-carts">Carts</h2>
+                    @{
+                        var cartsRows = view.Carts;
+                    }
+                    @if (cartsRows is null)
+                    {
+                        <p class="cv-empty">Data unavailable.</p>
+                    }
+                    else if (!cartsRows.Any())
+                    {
+                        <p class="cv-empty">No records found.</p>
+                    }
+                    else
+                    {
+                        <div class="cv-scroll" tabindex="0" role="region" aria-labelledby="cv-carts">
+                            <table>
+                                <thead><tr><th scope="col">Cart</th><th scope="col">Date</th><th scope="col">Carrier</th><th scope="col">Total (tax incl.)</th><th scope="col">Details</th></tr></thead>
+                                <tbody>
+                                    @foreach (var row in cartsRows)
+                                    {
+                                        <tr>
+                                            <td>@row.Id</td>
+                                            <td>@Date(row.Date)</td>
+                                            <td>@row.Carrier</td>
+                                            <td>@Amount(row.Total, row.CurrencyCode)</td>
+                                            <td>
+                                                @if (view.CartUrl?.Invoke(row.Id) is { Length: > 0 } url)
+                                                {
+                                                    <a href="@url" aria-label="@($"View details for #{row.Id}")">View</a>
+                                                }
+                                                else
+                                                {
+                                                    <span>—</span>
+                                                }
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    }
+                </section>
+                <section class="cv-panel" aria-labelledby="cv-products">
+                    <h2 id="cv-products">Purchased products</h2>
+                    @{
+                        var productsRows = view.Customer.OrderedProducts?.OrderByDescending(p => p.Date).ToArray();
+                    }
+                    @if (productsRows is null)
+                    {
+                        <p class="cv-empty">Data unavailable.</p>
+                    }
+                    else if (!productsRows.Any())
+                    {
+                        <p class="cv-empty">No records found.</p>
+                    }
+                    else
+                    {
+                        <div class="cv-scroll" tabindex="0" role="region" aria-labelledby="cv-products">
+                            <table>
+                                <thead><tr><th scope="col">Date</th><th scope="col">Product</th><th scope="col">Quantity</th><th scope="col">Order</th></tr></thead>
+                                <tbody>
+                                    @foreach (var row in productsRows)
+                                    {
+                                        <tr>
+                                            <td>@Date(row.Date)</td>
+                                            <td>@ProductName(row, view.LanguageId)</td>
+                                            <td>@row.Number</td>
+                                            <td>@row.OrderItem.Id</td>
+
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    }
+                </section>
+            </div>
+            <div class="cv-stack">
+                <section class="cv-panel" aria-labelledby="cv-messages">
+                    <h2 id="cv-messages">Support messages</h2>
+                    @{
+                        var messagesRows = messages;
+                    }
+                    @if (messagesRows is null)
+                    {
+                        <p class="cv-empty">Data unavailable.</p>
+                    }
+                    else if (!messagesRows.Any())
+                    {
+                        <p class="cv-empty">No records found.</p>
+                    }
+                    else
+                    {
+                        <div class="cv-scroll" tabindex="0" role="region" aria-labelledby="cv-messages">
+                            <table>
+                                <thead><tr><th scope="col">Status</th><th scope="col">Message</th><th scope="col">Sent</th></tr></thead>
+                                <tbody>
+                                    @foreach (var row in messagesRows)
+                                    {
+                                        <tr>
+                                            <td>@row.Thread.Thread.Status</td>
+                                            <td class="cv-message">@row.Message.Message.Message</td>
+                                            <td>@Date(row.Message.Message.DateAdd)</td>
+
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    }
+                </section>
+                <section class="cv-panel" aria-labelledby="cv-vouchers">
+                    <h2 id="cv-vouchers">Vouchers</h2>
+                    @{
+                        var vouchersRows = view.Vouchers;
+                    }
+                    @if (vouchersRows is null)
+                    {
+                        <p class="cv-empty">Data unavailable.</p>
+                    }
+                    else if (!vouchersRows.Any())
+                    {
+                        <p class="cv-empty">No records found.</p>
+                    }
+                    else
+                    {
+                        <div class="cv-scroll" tabindex="0" role="region" aria-labelledby="cv-vouchers">
+                            <table>
+                                <thead><tr><th scope="col">Code</th><th scope="col">Description</th></tr></thead>
+                                <tbody>
+                                    @foreach (var row in vouchersRows)
+                                    {
+                                        <tr>
+                                            <td>@row.Code</td>
+                                            <td>@row.Description</td>
+
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    }
+                </section>
+                <section class="cv-panel" aria-labelledby="cv-emails">
+                    <h2 id="cv-emails">Recent emails</h2>
+                    @{
+                        var emailsRows = view.Emails;
+                    }
+                    @if (emailsRows is null)
+                    {
+                        <p class="cv-empty">Data unavailable.</p>
+                    }
+                    else if (!emailsRows.Any())
+                    {
+                        <p class="cv-empty">No records found.</p>
+                    }
+                    else
+                    {
+                        <div class="cv-scroll" tabindex="0" role="region" aria-labelledby="cv-emails">
+                            <table>
+                                <thead><tr><th scope="col">Subject</th><th scope="col">Sent</th></tr></thead>
+                                <tbody>
+                                    @foreach (var row in emailsRows)
+                                    {
+                                        <tr>
+                                            <td>@row.Subject</td>
+                                            <td>@Date(row.SentOn)</td>
+
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    }
+                </section>
+                <section class="cv-panel" aria-labelledby="cv-connections">
+                    <h2 id="cv-connections">Recent connections</h2>
+                    @{
+                        var connectionsRows = view.Connections;
+                    }
+                    @if (connectionsRows is null)
+                    {
+                        <p class="cv-empty">Data unavailable.</p>
+                    }
+                    else if (!connectionsRows.Any())
+                    {
+                        <p class="cv-empty">No records found.</p>
+                    }
+                    else
+                    {
+                        <div class="cv-scroll" tabindex="0" role="region" aria-labelledby="cv-connections">
+                            <table>
+                                <thead><tr><th scope="col">Date</th><th scope="col">Pages</th><th scope="col">Duration</th><th scope="col">Origin</th><th scope="col">IP address</th></tr></thead>
+                                <tbody>
+                                    @foreach (var row in connectionsRows)
+                                    {
+                                        <tr>
+                                            <td>@Date(row.Date)</td>
+                                            <td>@row.PagesViewed</td>
+                                            <td>@row.Duration</td>
+                                            <td>@row.Origin</td>
+                                            <td>@row.IpAddress</td>
+
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    }
+                </section>
+                <section class="cv-panel" aria-labelledby="cv-groups">
+                    <h2 id="cv-groups">Groups</h2>
+                    @{
+                        var groupsRows = view.Customer.Data.CustomerGroups;
+                    }
+                    @if (groupsRows is null)
+                    {
+                        <p class="cv-empty">Data unavailable.</p>
+                    }
+                    else if (!groupsRows.Any())
+                    {
+                        <p class="cv-empty">No records found.</p>
+                    }
+                    else
+                    {
+                        <div class="cv-scroll" tabindex="0" role="region" aria-labelledby="cv-groups">
+                            <table>
+                                <thead><tr><th scope="col">Group</th></tr></thead>
+                                <tbody>
+                                    @foreach (var row in groupsRows)
+                                    {
+                                        <tr>
+                                            <td>@GroupName(view, row.Group.IdGroup)</td>
+
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    }
+                </section>
+                <section class="cv-panel" aria-labelledby="cv-addresses">
+                    <h2 id="cv-addresses">Addresses</h2>
+                    @{
+                        var addressesRows = view.Customer.Addresses;
+                    }
+                    @if (addressesRows is null)
+                    {
+                        <p class="cv-empty">Data unavailable.</p>
+                    }
+                    else if (!addressesRows.Any())
+                    {
+                        <p class="cv-empty">No records found.</p>
+                    }
+                    else
+                    {
+                        <div class="cv-scroll" tabindex="0" role="region" aria-labelledby="cv-addresses">
+                            <table>
+                                <thead><tr><th scope="col">Name</th><th scope="col">Company</th><th scope="col">Address</th><th scope="col">Country</th><th scope="col">Phone</th><th scope="col">Details</th></tr></thead>
+                                <tbody>
+                                    @foreach (var row in addressesRows)
+                                    {
+                                        <tr>
+                                            <td>@row.AddressDetail.Firstname @row.AddressDetail.Lastname</td>
+                                            <td>@row.AddressDetail.Company</td>
+                                            <td>@row.AddressDetail.Address1 @row.AddressDetail.Address2 @row.AddressDetail.Postcode @row.AddressDetail.City</td>
+                                            <td>@Country(view, row.AddressDetail.IdCountry)</td>
+                                            <td>@row.AddressDetail.Phone @row.AddressDetail.PhoneMobile</td>
+                                            <td>
+                                                @if (view.AddressUrl?.Invoke(row.AddressDetail.IdAddress) is { Length: > 0 } url)
+                                                {
+                                                    <a href="@url" aria-label="@($"View details for #{row.AddressDetail.IdAddress}")">View</a>
+                                                }
+                                                else
+                                                {
+                                                    <span>—</span>
+                                                }
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    }
+                </section>
+            </div>
+        </div>
+    }
+    else
+    {
+        <MudAlert Severity="Severity.Info">Customer not found.</MudAlert>
+    }
+</div>
+
+@code {
+    [Parameter] public long CustomerId { get; set; }
+
+    private CustomerViewData? _view;
+    private CancellationTokenSource? _load;
+    private bool _loading = true;
+    private bool _loadFailed;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _load?.Cancel();
+        var request = new CancellationTokenSource();
+        _load = request;
+        _view = null;
+        _loading = true;
+        _loadFailed = false;
+        var id = CustomerId;
+
+        try
+        {
+            var view = id > 0 ? await Source.GetAsync(id, request.Token) : null;
+            if (ReferenceEquals(_load, request))
+                _view = view;
+        }
+        catch (OperationCanceledException) when (request.IsCancellationRequested)
+        {
+        }
+        catch (Exception ex)
+        {
+            if (ReferenceEquals(_load, request))
+            {
+                Logger.LogError(ex, "Could not load customer {CustomerId}", id);
+                _loadFailed = true;
+            }
+        }
+        finally
+        {
+            if (ReferenceEquals(_load, request))
+            {
+                _load = null;
+                _loading = false;
+            }
+
+            request.Dispose();
+        }
+    }
+
+    private static string Status(Order order) =>
+        order.CurrentStatus?.Translations.FirstOrDefault(t => t.IdLang == order.OrderInfo.IdLang)?.Name
+        ?? order.CurrentStatus?.Translations.FirstOrDefault()?.Name
+        ?? (order.OrderInfo.CurrentState > 0 ? $"State #{order.OrderInfo.CurrentState}" : "—");
+
+    private static string ProductName(OrderedProduct item, long languageId)
+    {
+        var translations = item.ProductItem?.eshopProductLangs;
+        return translations?.FirstOrDefault(t => t.IdLang == languageId && t.IdShop == item.OrderItem.OrderInfo.IdShop)?.Name
+            ?? translations?.FirstOrDefault(t => t.IdShop == item.OrderItem.OrderInfo.IdShop)?.Name
+            ?? (item.ProductItem?.EshopProduct is { } product ? $"Product #{product.IdProduct}" : "—");
+    }
+
+    private static string? Currency(CustomerViewData view, long id) =>
+        view.CurrencyCodes.TryGetValue(id, out var code) ? code : null;
+
+    private static string GroupName(CustomerViewData view, long id) =>
+        view.GroupNames.TryGetValue(id, out var name) ? name : $"Group #{id}";
+
+    private static string Country(CustomerViewData view, long id) =>
+        view.CountryNames.TryGetValue(id, out var name) ? name : $"Country #{id}";
+
+    private static string Date(DateTime value) => value.ToString("g", CultureInfo.CurrentCulture);
+
+    private static string Amount(decimal? value, string? currencyCode) =>
+        value is { } amount
+            ? $"{amount.ToString("0.00##", CultureInfo.CurrentCulture)} {currencyCode}".TrimEnd()
+            : "—";
+
+    public void Dispose()
+    {
+        var request = _load;
+        _load = null;
+        request?.Cancel();
+    }
+}

@@ -57,5 +57,11 @@ namespace Blazor.Eshop.Shared
             _context.context.SessionId = Guid.Parse(sessionId);
             await _storage.SetAsync("sessionId", sessionId);
         }
+
+        public async Task SetGuestUniqueId(string guestUniqueId)
+        {
+            _context.GuestId = guestUniqueId;
+            await _storage.SetAsync("guestUniqueId", guestUniqueId);
+        }
     }
 }

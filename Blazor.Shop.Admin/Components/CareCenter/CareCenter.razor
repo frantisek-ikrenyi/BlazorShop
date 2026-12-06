@@ -1,0 +1,161 @@
+﻿@page "/care"
+@using Microsoft.AspNetCore.Components
+@using Microsoft.AspNetCore.Components.Web
+@using System.Linq
+@using Microsoft.Extensions.Configuration
+@using MudBlazor
+@inject IConfiguration Configuration
+
+<PageTitle>Care Center</PageTitle>
+
+<div class="care-center">
+    <nav aria-label="Breadcrumb">
+        <a href="./">Home</a> <span aria-hidden="true">/</span>
+        <span aria-current="page">Care Center</span>
+    </nav>
+
+    <header class="care-heading">
+        <h1>Care Center</h1>
+        <p>Get help running your shop and learn how to use the back office.</p>
+    </header>
+
+    <section class="care-grid" aria-label="Help and documentation">
+        @foreach (var resource in HelpResources)
+        {
+            var url = Configuration[$"CareCenter:{resource.UrlKey}"];
+            <article class="care-card help-card">
+                <MudIcon Icon="@resource.Icon" Color="Color.Primary" Size="Size.Large" />
+                <div>
+                    <h2>@resource.Title</h2>
+                    <p>@resource.Description</p>
+                    @if (string.IsNullOrWhiteSpace(url))
+                    {
+                        <span class="availability">Link unavailable</span>
+                    }
+                    else
+                    {
+                        <MudButton Href="@url" Variant="Variant.Filled" Color="Color.Primary">
+                            @resource.Action
+                        </MudButton>
+                    }
+                </div>
+            </article>
+        }
+    </section>
+
+    <section class="care-section service-section" aria-labelledby="care-services">
+        <h2 id="care-services">Technical services</h2>
+        <div class="care-grid">
+            @foreach (var service in Services)
+            {
+                var url = Configuration[$"CareCenter:{service.UrlKey}"];
+                <article class="care-card">
+                    <MudIcon Icon="@service.Icon" Color="Color.Primary" />
+                    <h3>@service.Title</h3>
+                    <p>@service.Description</p>
+                    @if (!string.IsNullOrWhiteSpace(url))
+                    {
+                        <MudButton Href="@url" Variant="Variant.Outlined" Color="Color.Primary">
+                            @service.Action
+                        </MudButton>
+                    }
+                </article>
+            }
+        </div>
+    </section>
+
+    <section class="care-section" aria-labelledby="care-training">
+        <div class="section-heading">
+            <h2 id="care-training">Training and tutorials</h2>
+            <MudButton OnClick="ToggleTutorials" Variant="Variant.Text" Color="Color.Primary">
+                @(_showAll ? "Show fewer" : "See all")
+            </MudButton>
+        </div>
+
+        <div class="tutorial-grid">
+            @{
+                var trainingUrl = Configuration["CareCenter:TrainingUrl"];
+            }
+            <article class="care-card featured">
+                <MudIcon Icon="@Icons.Material.Filled.School" Size="Size.Large" />
+                <h3>Getting started</h3>
+                <p>Work through the back-office basics, from setting up your catalog to processing your first order.</p>
+                @if (!string.IsNullOrWhiteSpace(trainingUrl))
+                {
+                    <MudButton Href="@trainingUrl" Variant="Variant.Filled" Color="Color.Primary">
+                        View training
+                    </MudButton>
+                }
+            </article>
+
+            @foreach (var tutorial in Tutorials.Skip(_showAll ? 0 : _tutorialPage * TutorialsPerPage)
+                                               .Take(_showAll ? Tutorials.Length : TutorialsPerPage))
+            {
+                var url = Configuration[$"CareCenter:{tutorial.UrlKey}"];
+                <article class="care-card" @key="tutorial.UrlKey">
+                    <h3>@tutorial.Title</h3>
+                    <p>@tutorial.Description</p>
+                    @if (!string.IsNullOrWhiteSpace(url))
+                    {
+                        <MudButton Href="@url" Variant="Variant.Text" Color="Color.Primary">
+                            @tutorial.Action
+                        </MudButton>
+                    }
+                </article>
+            }
+        </div>
+
+        @if (!_showAll)
+        {
+            <div class="pager" role="group" aria-label="Tutorial pages">
+                <span aria-live="polite">Page @(_tutorialPage + 1) of @TutorialPageCount</span>
+                <MudButton Variant="Variant.Outlined" Disabled="@(_tutorialPage == 0)"
+                           OnClick="PreviousTutorialPage">Previous</MudButton>
+                <MudButton Variant="Variant.Outlined" Disabled="@(_tutorialPage + 1 == TutorialPageCount)"
+                           OnClick="NextTutorialPage">Next</MudButton>
+            </div>
+        }
+    </section>
+</div>
+
+@code {
+    private const int TutorialsPerPage = 4;
+    private int _tutorialPage;
+    private bool _showAll;
+
+    private static int TutorialPageCount =>
+        (Tutorials.Length + TutorialsPerPage - 1) / TutorialsPerPage;
+
+    private void ToggleTutorials() => _showAll = !_showAll;
+    private void PreviousTutorialPage() => _tutorialPage = System.Math.Max(0, _tutorialPage - 1);
+    private void NextTutorialPage() => _tutorialPage = System.Math.Min(TutorialPageCount - 1, _tutorialPage + 1);
+
+    private sealed record Resource(
+        string Title, string Description, string Action, string UrlKey, string Icon = "");
+
+    private static readonly Resource[] HelpResources =
+    [
+        new("Contact support", "Ask the support team for help with a back-office issue.",
+            "Contact support", "SupportUrl", Icons.Material.Filled.SupportAgent),
+        new("Documentation", "Find setup instructions and answers about shop features.",
+            "Open documentation", "DocumentationUrl", Icons.Material.Filled.MenuBook)
+    ];
+
+    private static readonly Resource[] Services =
+    [
+        new("Shop diagnostic", "Get help identifying the cause of a technical issue.",
+            "Explore diagnostic help", "DiagnosticUrl", Icons.Material.Filled.Build),
+        new("Setup assistance", "Get help configuring your shop before launch.",
+            "Explore setup help", "SetupUrl", Icons.Material.Filled.Settings)
+    ];
+
+    private static readonly Resource[] Tutorials =
+    [
+        new("Checkout", "Review payment methods and the checkout flow.", "Open checkout guide", "CheckoutGuideUrl"),
+        new("Dashboard", "Read the key metrics on your dashboard.", "Open dashboard guide", "DashboardGuideUrl"),
+        new("Orders", "Find an order and review its status and shipment.", "Open orders guide", "OrdersGuideUrl"),
+        new("Products", "Manage product details, pricing, and stock.", "Open products guide", "ProductsGuideUrl"),
+        new("Customers", "Find customer accounts and review order history.", "Open customers guide", "CustomersGuideUrl"),
+        new("Shipping", "Set up carriers and delivery options.", "Open shipping guide", "ShippingGuideUrl")
+    ];
+}

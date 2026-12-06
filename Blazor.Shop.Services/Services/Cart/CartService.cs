@@ -149,6 +149,7 @@ namespace Blazor.Shop.Services.Services.Cart
                 db.Entry(row).CurrentValues.SetValues(cart.CartInfo);
                 row.DateAdd = now;
                 row.DateUpd = now;
+                row.DeliveryOption = string.Empty;
                 db.Add(row);
 
                 foreach (var product in products.Values)

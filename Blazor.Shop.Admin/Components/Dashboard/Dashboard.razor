@@ -1,0 +1,322 @@
+@page "/dashboard"
+@using System.Globalization
+@using System.Linq
+@using Microsoft.AspNetCore.Authorization
+@using Microsoft.Extensions.Logging
+@using Microsoft.AspNetCore.Components.Web
+@using static Microsoft.AspNetCore.Components.Web.RenderMode
+@using Blazor.Shop.Model.LogicalEntities
+@attribute [Authorize]
+@rendermode InteractiveServer
+@inject IAdminDashboardDataSource DataSource
+@inject NavigationManager Navigation
+@inject ILogger<Dashboard> Logger
+@implements IDisposable
+
+<PageTitle>Shop dashboard</PageTitle>
+
+<div class="shop-dashboard">
+    <header class="dashboard-header">
+        <div>
+            <h1>Shop dashboard</h1>
+            <p>@_start.ToString("d MMM yyyy") – @_end.AddDays(-1).ToString("d MMM yyyy")</p>
+        </div>
+        <button type="button" class="refresh" @onclick="LoadAsync" disabled="@_loading">Refresh dashboard</button>
+    </header>
+
+    <div class="periods" role="group" aria-label="Reporting period">
+        @foreach (var period in Enum.GetValues<Period>())
+        {
+            <button type="button" aria-pressed="@(_period == period ? "true" : "false")"
+                    @onclick="() => SelectPeriodAsync(period)" disabled="@_loading">@PeriodLabel(period)</button>
+        }
+    </div>
+
+    @if (_loading)
+    {
+        <p role="status">Loading dashboard…</p>
+    }
+    @if (_error is not null)
+    {
+        <p class="error" role="alert">@_error</p>
+    }
+
+    @if (_data is { } data)
+    {
+        @if (data.IsDemo)
+        {
+            <p class="demo">Sample data</p>
+        }
+
+        <section class="summary" aria-label="Performance summary">
+            @foreach (var metric in data.Summary)
+            {
+                <div class="metric">
+                    <span>@metric.Label</span>
+                    <strong>@Format(metric.Value, metric.Unit)</strong>
+                    @if (metric.Unit == DashboardUnit.Money)
+                    {
+                        <small>Excluding tax</small>
+                    }
+                </div>
+            }
+        </section>
+
+        <div class="dashboard-grid">
+            <section class="panel forecast">
+                <header class="panel-header">
+                    <h2>Forecast</h2>
+                    <div class="year-control" role="group" aria-label="Forecast year">
+                        <button type="button" aria-label="Previous forecast year"
+                                disabled="@(_loading || _forecastYear <= 1)" @onclick="() => ChangeYearAsync(-1)">‹</button>
+                        <strong>@_forecastYear</strong>
+                        <button type="button" aria-label="Next forecast year"
+                                disabled="@(_loading || _forecastYear >= 9999)" @onclick="() => ChangeYearAsync(1)">›</button>
+                    </div>
+                </header>
+                <div class="choices" role="group" aria-label="Forecast metric">
+                    @foreach (var metric in Enum.GetValues<ForecastMetric>())
+                    {
+                        <button type="button" aria-pressed="@(_forecastMetric == metric ? "true" : "false")"
+                                @onclick="() => _forecastMetric = metric">@ForecastLabel(metric)</button>
+                    }
+                </div>
+                @if (data.Forecasts.TryGetValue(_forecastMetric, out var series) && series.Count == 12)
+                {
+                    var maximum = Math.Max(0, series.Max());
+                    <div class="scrollable">
+                        <ol class="chart" aria-label="@ForecastLabel(_forecastMetric)">
+                            @for (var index = 0; index < series.Count; index++)
+                            {
+                                var month = CultureInfo.CurrentCulture.DateTimeFormat.GetAbbreviatedMonthName(index + 1);
+                                var value = Format(series[index], ForecastUnit(_forecastMetric));
+                                var height = maximum > 0 ? Math.Clamp(series[index] / maximum * 100, 0, 100) : 0;
+                                <li title="@month — @value">
+                                    <span class="chart-value">@value</span>
+                                    <div class="bar-track" aria-hidden="true">
+                                        <div class="bar" style="@FormattableString.Invariant($"height:{height:F2}%")"></div>
+                                    </div>
+                                    <span>@month</span>
+                                </li>
+                            }
+                        </ol>
+                    </div>
+                }
+                else
+                {
+                    <p class="empty">No forecast is available for this year and metric.</p>
+                }
+            </section>
+
+            <section class="panel activity">
+                <h2>Activity overview</h2>
+                @foreach (var group in data.Activity)
+                {
+                    <h3>@group.Label</h3>
+                    <dl>
+                        @foreach (var item in group.Items)
+                        {
+                            <div><dt>@item.Label</dt><dd>@Format(item.Value, item.Unit)</dd></div>
+                        }
+                    </dl>
+                }
+            </section>
+
+            <section class="panel products">
+                <h2>Products and sales</h2>
+                <div class="choices" role="group" aria-label="Products and sales view">
+                    @foreach (var view in Enum.GetValues<DashboardView>())
+                    {
+                        <button type="button" aria-pressed="@(_view == view ? "true" : "false")"
+                                @onclick="() => _view = view">@ViewLabel(view)</button>
+                    }
+                </div>
+
+                <div class="scrollable">
+                    @if (_view == DashboardView.RecentOrders)
+                    {
+                        @if (data.RecentOrders.Count == 0)
+                        {
+                            <p class="empty">No recent orders.</p>
+                        }
+                        else
+                        {
+                            <table>
+                                <caption>Latest orders across all dates</caption>
+                                <thead>
+                                    <tr><th scope="col">Order</th><th scope="col">Customer</th><th scope="col">Items</th>
+                                        <th scope="col">Total excl. tax</th><th scope="col">Date</th><th scope="col">Status</th></tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var order in data.RecentOrders.Take(10))
+                                    {
+                                        <tr>
+                                            <td>
+                                                @if (IsInternalPath(order.DetailsPath))
+                                                {
+                                                    <a href="@Navigation.ToAbsoluteUri(order.DetailsPath!)">#@order.Id</a>
+                                                }
+                                                else
+                                                {
+                                                    <span>#@order.Id</span>
+                                                }
+                                            </td>
+                                            <td>@order.Customer</td><td>@order.Items</td>
+                                            <td>@Format(order.TotalExcludingTax, DashboardUnit.Money, order.CurrencyCode)</td>
+                                            <td>@order.OrderDate.ToString("d MMM yyyy")</td><td>@order.Status</td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        }
+                    }
+                    else if (data.Rankings.TryGetValue(_view, out var rows) && rows.Count > 0)
+                    {
+                        <table>
+                            <caption>@ViewLabel(_view) for the selected period</caption>
+                            <thead><tr><th scope="col">@(_view == DashboardView.TopSearches ? "Search term" : "Product")</th>
+                                <th scope="col">@RankingLabel(_view)</th></tr></thead>
+                            <tbody>
+                                @foreach (var row in rows)
+                                {
+                                    <tr><td>@row.Label</td><td>@Format(row.Count, DashboardUnit.Count)</td></tr>
+                                }
+                            </tbody>
+                        </table>
+                    }
+                    else
+                    {
+                        <p class="empty">No results for the selected period.</p>
+                    }
+                </div>
+            </section>
+        </div>
+    }
+</div>
+
+@code {
+    private enum Period { Today, ThisMonth, ThisYear, Yesterday, LastMonth, LastYear }
+
+    private readonly CancellationTokenSource _lifetime = new();
+    private Period _period;
+    private ForecastMetric _forecastMetric = ForecastMetric.Sales;
+    private DashboardView _view;
+    private int _forecastYear;
+    private DateOnly _start;
+    private DateOnly _end;
+    private DashboardSnapshot? _data;
+    private string? _error;
+    private bool _loading;
+
+    protected override Task OnInitializedAsync()
+    {
+        _forecastYear = DataSource.ShopToday.Year;
+        return LoadAsync();
+    }
+
+    private Task SelectPeriodAsync(Period period)
+    {
+        _period = period;
+        return LoadAsync();
+    }
+
+    private Task ChangeYearAsync(int offset)
+    {
+        _forecastYear += offset;
+        return LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        _loading = true;
+        _error = null;
+        _data = null;
+        var today = DataSource.ShopToday;
+        var month = new DateOnly(today.Year, today.Month, 1);
+        var year = new DateOnly(today.Year, 1, 1);
+        (_start, _end) = _period switch
+        {
+            Period.ThisMonth => (month, month.AddMonths(1)),
+            Period.ThisYear => (year, year.AddYears(1)),
+            Period.Yesterday => (today.AddDays(-1), today),
+            Period.LastMonth => (month.AddMonths(-1), month),
+            Period.LastYear => (year.AddYears(-1), year),
+            _ => (today, today.AddDays(1))
+        };
+
+        try
+        {
+            _data = await DataSource.GetAsync(new DashboardQuery(_start, _end, _forecastYear), _lifetime.Token);
+        }
+        catch (OperationCanceledException) when (_lifetime.IsCancellationRequested)
+        {
+        }
+        catch (Exception exception)
+        {
+            Logger.LogError(exception, "Could not load the shop dashboard.");
+            _error = "The dashboard could not be loaded. Use Refresh dashboard to try again.";
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private string Format(decimal? value, DashboardUnit unit, string? currency = null)
+    {
+        if (value is not { } amount)
+            return "—";
+
+        return unit switch
+        {
+            DashboardUnit.Money => $"{currency ?? _data?.CurrencyCode} {amount:N2}",
+            DashboardUnit.Percent => amount.ToString("P1"),
+            _ => amount.ToString("N0")
+        };
+    }
+
+    private static bool IsInternalPath(string? path) =>
+        !string.IsNullOrWhiteSpace(path) &&
+        !path.StartsWith('/') && !path.StartsWith('.') &&
+        !path.Contains(':') && !path.Contains('\\') &&
+        !path.Split('/').Contains("..") &&
+        Uri.IsWellFormedUriString(path, UriKind.Relative);
+
+    private static string PeriodLabel(Period period) => period switch
+    {
+        Period.ThisMonth => "This month", Period.ThisYear => "This year",
+        Period.LastMonth => "Last month", Period.LastYear => "Last year",
+        _ => period.ToString()
+    };
+
+    private static string ForecastLabel(ForecastMetric metric) =>
+        metric == ForecastMetric.AverageCartValue ? "Average cart value" : metric.ToString();
+
+    private static DashboardUnit ForecastUnit(ForecastMetric metric) => metric switch
+    {
+        ForecastMetric.Conversion => DashboardUnit.Percent,
+        ForecastMetric.Traffic => DashboardUnit.Count,
+        _ => DashboardUnit.Money
+    };
+
+    private static string ViewLabel(DashboardView view) => view switch
+    {
+        DashboardView.BestSellers => "Best sellers",
+        DashboardView.MostViewed => "Most viewed",
+        DashboardView.TopSearches => "Top searches",
+        _ => "Recent orders"
+    };
+
+    private static string RankingLabel(DashboardView view) => view switch
+    {
+        DashboardView.BestSellers => "Units sold",
+        DashboardView.MostViewed => "Views",
+        _ => "Searches"
+    };
+
+    public void Dispose()
+    {
+        _lifetime.Cancel();
+        _lifetime.Dispose();
+    }
+}

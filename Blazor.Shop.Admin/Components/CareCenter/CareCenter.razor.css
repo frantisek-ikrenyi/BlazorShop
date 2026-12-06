@@ -1,0 +1,130 @@
+/* CSS for CareCenter component */
+.care-center {
+    max-width: 72rem;
+    margin-inline: auto;
+    padding: clamp(1rem, 3vw, 2.5rem);
+    color: var(--mud-palette-text-primary);
+}
+
+nav {
+    display: flex;
+    gap: .6rem;
+    font-size: .875rem;
+}
+
+    nav a {
+        color: var(--mud-palette-primary);
+    }
+
+.care-heading {
+    margin-block: 1.1rem 1.6rem;
+}
+
+h1, h2, h3, p {
+    margin: 0;
+}
+
+h1 {
+    font-size: clamp(2rem, 4vw, 3rem);
+    font-weight: 700;
+}
+
+h2 {
+    font-size: 1.35rem;
+    font-weight: 650;
+}
+
+h3 {
+    font-size: 1.08rem;
+    font-weight: 650;
+}
+
+p {
+    margin-block: .4rem .8rem;
+    color: var(--mud-palette-text-secondary);
+}
+
+.care-section {
+    margin-top: 1.75rem;
+}
+
+.care-grid, .tutorial-grid {
+    display: grid;
+    gap: .85rem;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.tutorial-grid {
+    grid-template-columns: 1.3fr repeat(2, minmax(0, 1fr));
+}
+
+.care-card, .service-section {
+    padding: clamp(1rem, 2vw, 1.4rem);
+    border: 1px solid var(--mud-palette-divider);
+    border-radius: 1rem;
+    background: var(--mud-palette-surface);
+}
+
+.help-card {
+    display: flex;
+    align-items: flex-start;
+    gap: 1rem;
+    border-inline-start: .25rem solid var(--mud-palette-primary);
+}
+
+.service-section {
+    background: var(--mud-palette-background-gray);
+}
+
+    .service-section > h2 {
+        margin-bottom: .85rem;
+    }
+
+.featured {
+    grid-row: span 2;
+    border-color: var(--mud-palette-primary);
+}
+
+    .featured ::deep .mud-icon-root {
+        color: var(--mud-palette-primary);
+        margin-bottom: .7rem;
+    }
+
+.section-heading, .pager {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: .6rem;
+}
+
+.section-heading {
+    margin-bottom: .65rem;
+}
+
+.pager {
+    margin-top: 1rem;
+    justify-content: flex-end;
+}
+
+.availability {
+    color: var(--mud-palette-text-secondary);
+    font-size: .875rem;
+}
+
+@media (max-width: 54rem) {
+    .tutorial-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .featured {
+        grid-column: 1 / -1;
+        grid-row: auto;
+    }
+}
+
+@media (max-width: 36rem) {
+    .care-grid, .tutorial-grid {
+        grid-template-columns: 1fr;
+    }
+}

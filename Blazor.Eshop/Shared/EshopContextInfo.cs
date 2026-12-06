@@ -16,6 +16,8 @@ namespace Blazor.Eshop.Shared
         /// </summary>
         public int ShopId { get; set; }
 
+        public string GuestId { get; set; }
+
         public ShopContext context { get; set; }
     }
 }

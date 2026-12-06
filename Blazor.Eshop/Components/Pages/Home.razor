@@ -94,6 +94,10 @@
             Language = "en";
         }
 
+        if(Language == "cs")
+        {
+            Language = "cz";
+        }
         LangId = languages.FirstOrDefault(t => t.Lang.IsoCode.ToLower() == Language).Lang.IdLang;
 
         _loadCancellationTokenSource?.Cancel();

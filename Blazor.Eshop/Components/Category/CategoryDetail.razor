@@ -140,6 +140,8 @@
         cart.CartInfo.IdCart = Guid.NewGuid().ToString();
         cart.CartInfo.DateAdd = DateTime.Now;
         cart.CartInfo.DateUpd = DateTime.Now;
+        cart.Products = new List<CartItem>();
+        cart.CartRules = new List<CartRule>();
         var res = await CartService.InsertAsync(cart);
     }
 }

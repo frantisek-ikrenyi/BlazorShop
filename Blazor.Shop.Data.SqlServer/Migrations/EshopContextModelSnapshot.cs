@@ -3883,6 +3883,10 @@ namespace Blazor.Shop.Data.SqlServer.Migrations
                         .HasColumnName("apple_quicktime")
                         .HasDefaultValueSql("(NULL)");
 
+                    b.Property<string>("GuestUniqueId")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<long?>("IdCustomer")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("bigint")
