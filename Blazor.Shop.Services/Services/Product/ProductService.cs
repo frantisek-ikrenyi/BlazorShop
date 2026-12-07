@@ -71,21 +71,30 @@ namespace Blazor.Shop.Services.Services.Product
                     pTab.productTabLangs = allTabLangs.Where(t => t.TabId == tab.Id).ToList();
                     pTabs.Add(pTab);
                 }
-
+                long id = p.IdProduct;
                 var aggregate = new Blazor.Shop.Model.LogicalEntities.Product
                 {
                     EshopProduct = p,
-                    eshopProductLangs = eshopProductLangs,
-                    eshopProductAttachments = eshopProductAttachments,
+                    eshopProductLangs = eshopProductLangs
+                    .Where(x => x.IdProduct == id).ToList(),
+                    eshopProductAttachments = eshopProductAttachments
+                    .Where(x => x.IdProduct == id).ToList(),
                     eshopImages = productImages,
-                    eshopProductShops = eshopProductShops,
-                    eshopProductSuppliers = eshopProductSuppliers,
-                    eshopProductTags = eshopProductTags,
-                    eshopProductSale = eshopProductSale,
-                    eshopProductCarrier = eshopProductCarrier,
-                    eshopProductCountryTax = eshopProductCountryTax, 
-                    eshopProductDownload = eshopProductDownload,
-                    eshopProductGroupReductionCache = eshopProductGroupReductionCache,
+                    eshopProductShops = eshopProductShops
+                    .Where(x => x.IdProduct == id).ToList(),
+                    eshopProductSuppliers = eshopProductSuppliers
+                    .Where(x => x.IdProduct == id).ToList(),
+                    eshopProductTags = eshopProductTags.Where(x => x.IdProduct == id).ToList(),
+                    eshopProductSale = eshopProductSale
+                    .Where(x => x.IdProduct == id).ToList(),
+                    eshopProductCarrier = eshopProductCarrier
+                    .Where(x => x.IdProduct == id).ToList(),
+                    eshopProductCountryTax = eshopProductCountryTax
+                    .Where(x => x.IdProduct == (int)id).ToList(), // entity uses int keys
+                    eshopProductDownload = eshopProductDownload
+                    .Where(x => x.IdProduct == id).ToList(),
+                    eshopProductGroupReductionCache = eshopProductGroupReductionCache
+                    .Where(x => x.IdProduct == id).ToList(),
                     productTabs = pTabs
                 };
                 result.Add(aggregate);
@@ -98,7 +107,7 @@ namespace Blazor.Shop.Services.Services.Product
             await using var _db = await _contextFactory.CreateDbContextAsync(ct);
             var result = new List<Blazor.Shop.Model.LogicalEntities.Product>();
             var prods = await _db.EshopProducts.ToListAsync();
-            if (prods == null) return null;
+            if (prods == null) return new List<Model.LogicalEntities.Product>();
             var eshopProductLangs = await _db.EshopProductLangs.ToListAsync(ct);
             var eshopProductAttachments = await _db.EshopProductAttachments.ToListAsync(ct);
             var eshopProductShops = await _db.EshopProductShops.ToListAsync(ct);
@@ -121,16 +130,24 @@ namespace Blazor.Shop.Services.Services.Product
             {
                 var eshopImages = allImages.Where(t => t.IdProduct == p.IdProduct).ToList();
 
-                var eshopEshopImages = allImageData.Where(x => allImages.Select(i => i.IdImage).Contains(x.IdImage)).ToList();
-
-                var countImages = eshopImages.Count();
-                List<ProductImage> productImages = new List<ProductImage>();
-                for (int i = 0; i < countImages; i++)
+                var eshopEshopImages = new List<EshopEshopImageDatum>();
+                 List<ProductImage> productImages = new List<ProductImage>();
+                try
                 {
-                    ProductImage productImage = new ProductImage() { eshopImage = eshopImages[i], eshopEshopImage = eshopEshopImages[i] };
-                    productImages.Add(productImage);
+                    eshopEshopImages = allImageData.Where(x => allImages.Select(i => i.IdImage).Contains(x.IdImage)).ToList();
+                    var countImages = eshopImages.Count();
+                   
+                    for (int i = 0; i < countImages; i++)
+                    {
+                        ProductImage productImage = new ProductImage() { eshopImage = eshopImages[i], eshopEshopImage = eshopEshopImages[i] };
+                        productImages.Add(productImage);
+                    }
+                }  
+                catch (ArgumentOutOfRangeException e)
+                {
+                    // Handle exception
+                    //will be logged in the future
                 }
-
                 List<ProductTab> pTabs = new List<ProductTab>();
                 var productTabs = allTabs.Where(t => t.IdProduct == p.IdProduct).ToList();
                 foreach (var tab in productTabs)
@@ -262,35 +279,35 @@ namespace Blazor.Shop.Services.Services.Product
             }
             _db.EshopProductLangs.AddRange(aggregate.eshopProductLangs);
 
-            foreach (var a in aggregate.eshopProductAttachments) a.IdProduct = p.IdProduct;
+            foreach (var a in aggregate.eshopProductAttachments) { a.IdProduct = p.IdProduct; }
             _db.EshopProductAttachments.AddRange(aggregate.eshopProductAttachments);
 
-            foreach (var s in aggregate.eshopProductShops) s.IdProduct = p.IdProduct;
+            foreach (var s in aggregate.eshopProductShops) { s.IdProduct = p.IdProduct;}
             _db.EshopProductShops.AddRange(aggregate.eshopProductShops);
 
-            foreach (var s in aggregate.eshopProductSuppliers) s.IdProduct = p.IdProduct;
+            foreach (var s in aggregate.eshopProductSuppliers) { s.IdProduct = p.IdProduct;}
             _db.EshopProductSuppliers.AddRange(aggregate.eshopProductSuppliers);
 
-            foreach (var t in aggregate.eshopProductTags) t.IdProduct = p.IdProduct;
+            foreach (var t in aggregate.eshopProductTags) {t.IdProduct = p.IdProduct;}
             _db.EshopProductTags.AddRange(aggregate.eshopProductTags);
 
-            foreach (var d in aggregate.eshopProductDownload) d.IdProduct = p.IdProduct;
+            foreach (var d in aggregate.eshopProductDownload){ d.IdProduct = p.IdProduct;}
             _db.EshopProductDownloads.AddRange(aggregate.eshopProductDownload);
 
-            foreach (var g in aggregate.eshopProductGroupReductionCache) g.IdProduct = p.IdProduct;
+            foreach (var g in aggregate.eshopProductGroupReductionCache) {g.IdProduct = p.IdProduct;}
             _db.EshopProductGroupReductionCaches.AddRange(aggregate.eshopProductGroupReductionCache);
 
+            aggregate.productTabs.ForEach(t => t.productTab.IdProduct = p.IdProduct);
             foreach(var g in aggregate.productTabs)
             {
                 _db.EshopProductsProductTabs.Add(g.productTab);
                 _db.EshopProductTabLangs.AddRange(g.productTabLangs);
             }
-
-            foreach (var g in aggregate.eshopImages)
-            {
-                _db.EshopImages.AddRange(aggregate.eshopImages.Select(t=>t.eshopImage));
-                _db.EshopEshopImageData.AddRange(aggregate.eshopImages.Select(t => t.eshopEshopImage));
-            }  
+            
+            aggregate.eshopImages.Select(t=>t.eshopImage).ToList().ForEach(t => t.IdProduct = p.IdProduct);
+            _db.EshopImages.AddRange(aggregate.eshopImages.Select(t=>t.eshopImage));
+            _db.EshopEshopImageData.AddRange(aggregate.eshopImages.Select(t => t.eshopEshopImage));
+            
             // NOTE: carriers, sales, countryTax etc. likewise—set IdProduct, then AddRange
 
             await _db.SaveChangesAsync(ct);
@@ -303,58 +320,61 @@ namespace Blazor.Shop.Services.Services.Product
             await using var _db = await _contextFactory.CreateDbContextAsync(ct);
             var p = _db.EshopProducts.FirstOrDefault(x => x.IdProduct == aggregate.EshopProduct.IdProduct);
 
-                // update core
-                aggregate.EshopProduct.DateUpd = DateTime.UtcNow;
-                _db.Entry(p).CurrentValues.SetValues(aggregate.EshopProduct);
+            if (p == null) return false;
 
-                // replace language rows (simple approach)
-                var id = p.IdProduct;
-                await ReplaceCollectionAsync(_db.EshopProductLangs, x => x.IdProduct == id, aggregate.eshopProductLangs, id);
-               
-                await ReplaceImageCollectionAsync(_db.EshopImages, _db.EshopEshopImageData, aggregate.eshopImages, id);
+            // update core
+            aggregate.EshopProduct.DateUpd = DateTime.UtcNow;
+            _db.Entry(p).CurrentValues.SetValues(aggregate.EshopProduct);
+
+            // replace language rows (simple approach)
+            var id = p.IdProduct;
+            await ReplaceCollectionAsync(_db.EshopProductLangs, x => x.IdProduct == id, aggregate.eshopProductLangs, id);
+            
+            await ReplaceImageCollectionAsync(_db.EshopImages, _db.EshopEshopImageData, aggregate.eshopImages, id);
 
             // repeat the “replace” pattern for other collections you choose to manage:
-                await ReplaceCollectionAsync(_db.EshopProductAttachments, x => x.IdProduct == id, aggregate.eshopProductAttachments, id);
-                await ReplaceCollectionAsync(_db.EshopProductShops, x => x.IdProduct == id, aggregate.eshopProductShops, id);
-                await ReplaceCollectionAsync(_db.EshopProductSuppliers, x => x.IdProduct == id, aggregate.eshopProductSuppliers, id);
-                await ReplaceCollectionAsync(_db.EshopProductTags, x => x.IdProduct == id, aggregate.eshopProductTags, id);
-                await ReplaceCollectionAsync(_db.EshopProductCountryTaxes, x => x.IdProduct == id, aggregate.eshopProductCountryTax, id);
-                await ReplaceCollectionAsync(_db.EshopProductDownloads, x => x.IdProduct == id, aggregate.eshopProductDownload, id);
-                await ReplaceCollectionAsync(_db.EshopProductGroupReductionCaches, x => x.IdProduct == id, aggregate.eshopProductGroupReductionCache, id);
-                await ReplaceCollectionAsync(_db.EshopProductCarriers, x => x.IdProduct == id, aggregate.eshopProductCarrier, id);
-                await ReplaceCollectionAsync(_db.EshopProductSales, x => x.IdProduct == id, aggregate.eshopProductSale, id);
+            await ReplaceCollectionAsync(_db.EshopProductAttachments, x => x.IdProduct == id, aggregate.eshopProductAttachments, id);
+            await ReplaceCollectionAsync(_db.EshopProductShops, x => x.IdProduct == id, aggregate.eshopProductShops, id);
+            await ReplaceCollectionAsync(_db.EshopProductSuppliers, x => x.IdProduct == id, aggregate.eshopProductSuppliers, id);
+            await ReplaceCollectionAsync(_db.EshopProductTags, x => x.IdProduct == id, aggregate.eshopProductTags, id);
+            await ReplaceCollectionAsync(_db.EshopProductCountryTaxes, x => x.IdProduct == id, aggregate.eshopProductCountryTax, id);
+            await ReplaceCollectionAsync(_db.EshopProductDownloads, x => x.IdProduct == id, aggregate.eshopProductDownload, id);
+            await ReplaceCollectionAsync(_db.EshopProductGroupReductionCaches, x => x.IdProduct == id, aggregate.eshopProductGroupReductionCache, id);
+            await ReplaceCollectionAsync(_db.EshopProductCarriers, x => x.IdProduct == id, aggregate.eshopProductCarrier, id);
+            await ReplaceCollectionAsync(_db.EshopProductSales, x => x.IdProduct == id, aggregate.eshopProductSale, id);
 
 
-                foreach(var tab in aggregate.productTabs)
+            foreach(var tab in aggregate.productTabs)
+            {
+                var dbTab = _db.EshopProductsProductTabs.FirstOrDefault(t => t.Id == tab.productTab.Id);
+                if (dbTab != null)
                 {
-                    var dbTab = _db.EshopProductsProductTabs.FirstOrDefault(t => t.Id == tab.productTab.Id);
-                    if (dbTab != null)
-                    {
-                        dbTab.Name = tab.productTab.Name;
-                        dbTab.IdProduct = tab.productTab.IdProduct;
-                        dbTab.IdCategory = tab.productTab.IdCategory;
+                    dbTab.Name = tab.productTab.Name;
+                    dbTab.IdProduct = tab.productTab.IdProduct;
+                    dbTab.IdCategory = tab.productTab.IdCategory;
 
-                        foreach (var tabLang in tab.productTabLangs)
+                    foreach (var tabLang in tab.productTabLangs)
+                    {
+                        var dbTabLang = _db.EshopProductTabLangs.FirstOrDefault(t => t.Id == tabLang.Id);
+                        if (dbTabLang != null)
                         {
-                            var dbTabLang = _db.EshopProductTabLangs.FirstOrDefault(t => t.Id == tabLang.Id);
-                            if (dbTabLang != null)
-                            {
-                                dbTabLang.TabId = tabLang.TabId;
-                                dbTabLang.Text = tabLang.Text;
-                                dbTabLang.LangId = tabLang.LangId;
-                                dbTabLang.Title = tabLang.Title;
-                            }
+                            dbTabLang.TabId = tabLang.TabId;
+                            dbTabLang.Text = tabLang.Text;
+                            dbTabLang.LangId = tabLang.LangId;
+                            dbTabLang.Title = tabLang.Title;
                         }
                     }
                 }
-                _db.SaveChanges();
-                return true;
+            }
+            _db.SaveChanges();
+            return true;
         }
 
         private async Task ReplaceImageCollectionAsync(DbSet<EshopImage> shopImages, DbSet<EshopEshopImageDatum> images, IEnumerable<ProductImage> imgs, long idProduct)
         {
             var ids = shopImages.Where(t => t.IdProduct == idProduct).Select(t => t.IdImage).ToList();
             await shopImages.Where(t => t.IdProduct == idProduct).ExecuteDeleteAsync();
+            imgs.Select(t=>t.eshopImage).ToList().ForEach(t => t.IdProduct = idProduct);
             await shopImages.AddRangeAsync(imgs.Select(t=>t.eshopImage));
 
             await images.Where(t => ids.Contains(t.IdImage)).ExecuteDeleteAsync();
