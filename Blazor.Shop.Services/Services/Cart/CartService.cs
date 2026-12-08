@@ -26,6 +26,18 @@ namespace Blazor.Shop.Services.Services.Cart
         {
             await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
             var cart = await GetCartFromSession(sessionId, shopId, cancellationToken).ConfigureAwait(false);
+            if(cart == null)
+            {
+                EshopCart newCart = new EshopCart();
+                newCart.SessionId = sessionId;
+                newCart.IdShop = shopId;
+                newCart.DateAdd = DateTime.Now;
+                newCart.DateUpd = DateTime.Now;
+                var res = await db.AddAsync<EshopCart>(newCart);
+                await db.SaveChangesAsync(cancellationToken);
+                cart = await GetCartFromSession(sessionId, shopId, cancellationToken).ConfigureAwait(false);
+            }
+
             var prods = cart.Products.Where(t => t.Item.IdProduct == productId).ToList();
             if (prods == null || !prods.Any())
             {
@@ -48,11 +60,14 @@ namespace Blazor.Shop.Services.Services.Cart
             }
             else
             {
-                var prodItem = prods.FirstOrDefault().Item;
-                prodItem.Quantity = quantity;
-                if(prodItem.Quantity == 0)
+                var prodItem = prods.FirstOrDefault()?.Item;
+                if(prodItem != null)
                 {
-                    db.Set<EshopCartProduct>().Remove(prodItem);
+                    prodItem.Quantity = quantity;
+                    if(prodItem.Quantity == 0)
+                    {
+                        db.Set<EshopCartProduct>().Remove(prodItem);
+                    }
                 }
             }
             await db.SaveChangesAsync(cancellationToken);
@@ -62,11 +77,22 @@ namespace Blazor.Shop.Services.Services.Cart
         {
             await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
             var cart = await GetCartFromSession(sessionId, shopId, cancellationToken).ConfigureAwait(false);
+              if(cart == null)
+            {
+                EshopCart newCart = new EshopCart();
+                newCart.SessionId = sessionId;
+                newCart.IdShop = shopId;
+                newCart.DateAdd = DateTime.Now;
+                newCart.DateUpd = DateTime.Now;
+                var res = await db.AddAsync<EshopCart>(newCart);
+                await db.SaveChangesAsync(cancellationToken);
+                cart = await GetCartFromSession(sessionId, shopId, cancellationToken).ConfigureAwait(false);
+            }
             var prods = cart.Products.Where(t => t.Item.IdProduct == productId).ToList();
             if(prods == null || !prods.Any())
             {
                 EshopCartProduct product = new EshopCartProduct();
-                product.DateAdd = DateTime.Now;
+                product.DateAdd = DateTime.UtcNow;
                 product.Quantity = quantity;
                 product.IdShop = shopId;
                 product.IdCart = cart.CartInfo.IdCart;

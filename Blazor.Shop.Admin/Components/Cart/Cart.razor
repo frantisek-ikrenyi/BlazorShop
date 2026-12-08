@@ -1,0 +1,211 @@
+﻿@using System
+@using System.Linq
+@using System.Threading.Tasks
+@using Blazor.Shop.Model.Db.Models
+@using Blazor.Shop.Services.Interfaces.Cart
+@using Microsoft.AspNetCore.Components
+@using Microsoft.Extensions.Logging
+@using MudBlazor
+@using ShopCart = Blazor.Shop.Model.LogicalEntities.Cart
+
+@inject ICartService CartService
+@inject ILogger<Cart> Logger
+
+<MudStack Spacing="3">
+    <MudText Typo="Typo.h6">Shopping cart</MudText>
+
+    @if (_error is not null)
+    {
+        <MudAlert Severity="Severity.Error">@_error</MudAlert>
+        <MudButton Disabled="@IsBusy" OnClick="ReloadAsync">Refresh cart</MudButton>
+    }
+
+    @if (_loading || _saving)
+    {
+        <MudProgressLinear Indeterminate="true" />
+    }
+
+    @if (!_loading && _error is null)
+    {
+        @if (string.IsNullOrWhiteSpace(SessionId) || ShopId <= 0)
+        {
+            <MudText>Waiting for the shop session.</MudText>
+        }
+        else if (_cart?.Products is not { Count: > 0 } products)
+        {
+            <MudText>Your cart is empty.</MudText>
+        }
+        else
+        {
+            <MudSimpleTable Dense="true" Style="overflow-x: auto;">
+                <thead>
+                    <tr>
+                        <th scope="col">Product</th>
+                        <th scope="col">Quantity</th>
+                        <th scope="col">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var cartItem in products)
+                    {
+                        var line = cartItem.Item;
+                        var name = ProductName?.Invoke(line) ?? $"Product #{line.IdProduct}";
+                        var key = LineKey(line);
+
+                        <tr @key="key">
+                            <td>
+                                <MudText>@name</MudText>
+                                @if (line.IdProductAttribute != 0)
+                                {
+                                    <MudText Typo="Typo.caption">Variant @line.IdProductAttribute</MudText>
+                                }
+                                @if (line.IdCustomization != 0)
+                                {
+                                    <MudText Typo="Typo.caption">Customization @line.IdCustomization</MudText>
+                                }
+                                @if (line.IdAddressDelivery != 0)
+                                {
+                                    <MudText Typo="Typo.caption">Delivery address @line.IdAddressDelivery</MudText>
+                                }
+                            </td>
+                            <td>
+                                <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="1">
+                                    <MudIconButton Icon="@Icons.Material.Filled.Remove"
+                                                   aria-label="@($"Decrease quantity for {name}")"
+                                                   Disabled="@(IsBusy || line.Quantity <= 1)"
+                                                   OnClick="@(() => ChangeLineAsync(line, -1))" />
+                                    <MudText>@line.Quantity</MudText>
+                                    <MudIconButton Icon="@Icons.Material.Filled.Add"
+                                                   aria-label="@($"Increase quantity for {name}")"
+                                                   Disabled="@(IsBusy || line.Quantity == long.MaxValue)"
+                                                   OnClick="@(() => ChangeLineAsync(line, 1))" />
+                                </MudStack>
+                            </td>
+                            <td>
+                                <MudButton Color="Color.Error"
+                                           Disabled="@IsBusy"
+                                           aria-label="@($"Remove {name} from cart")"
+                                           OnClick="@(() => ChangeLineAsync(line, 0))">
+                                    Remove
+                                </MudButton>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </MudSimpleTable>
+        }
+    }
+</MudStack>
+
+@code {
+    [Parameter] public string? SessionId { get; set; }
+    [Parameter] public long ShopId { get; set; }
+    [Parameter] public int RefreshVersion { get; set; }
+    [Parameter] public Func<EshopCartProduct, string?>? ProductName { get; set; }
+
+    private ShopCart? _cart;
+    private (string? SessionId, long ShopId, int RefreshVersion) _source;
+    private string? _error;
+    private bool _loading;
+    private bool _saving;
+    private int _loadVersion;
+
+    private bool IsBusy => _loading || _saving;
+
+    protected override Task OnParametersSetAsync()
+    {
+        var source = (SessionId, ShopId, RefreshVersion);
+        if (_source == source)
+            return Task.CompletedTask;
+
+        _source = source;
+        return ReloadAsync();
+    }
+
+    private async Task ReloadAsync()
+    {
+        var (sessionId, shopId, _) = _source;
+        var version = ++_loadVersion;
+        _error = null;
+        _cart = null;
+        _loading = !string.IsNullOrWhiteSpace(sessionId) && shopId > 0;
+        if (!_loading)
+            return;
+
+        try
+        {
+            var cart = await CartService.GetCartFromSession(sessionId!, shopId);
+            if (version == _loadVersion)
+                _cart = cart;
+        }
+        catch (Exception exception)
+        {
+            Logger.LogError(exception, "Could not load the cart.");
+            if (version == _loadVersion)
+                _error = "Could not load your cart. Please refresh it.";
+        }
+        finally
+        {
+            if (version == _loadVersion)
+                _loading = false;
+        }
+    }
+
+    private async Task ChangeLineAsync(EshopCartProduct displayedLine, int quantityChange)
+    {
+        var (sessionId, shopId, _) = _source;
+        if (IsBusy || string.IsNullOrWhiteSpace(sessionId) || shopId <= 0 || _cart is null)
+            return;
+
+        var displayedCartId = _cart.CartInfo.IdCart;
+        var version = _loadVersion;
+        _saving = true;
+
+        try
+        {
+            // UpdateAsync replaces both collections. Read the latest aggregate before editing.
+            var latest = await CartService.GetCartFromSession(sessionId, shopId);
+            if (version != _loadVersion)
+                return;
+
+            var line = latest?.CartInfo.IdCart == displayedCartId
+                ? latest!.Products.FirstOrDefault(item => LineKey(item.Item) == LineKey(displayedLine))
+                : null;
+
+            if (latest is not null && line is not null)
+            {
+                if (quantityChange == 0)
+                    latest.Products.Remove(line);
+                else if (quantityChange > 0 && line.Item.Quantity < long.MaxValue)
+                    line.Item.Quantity++;
+                else if (quantityChange < 0 && line.Item.Quantity > 1)
+                    line.Item.Quantity--;
+                else
+                {
+                    _cart = latest;
+                    return;
+                }
+
+                await CartService.UpdateAsync(latest);
+            }
+
+            // Reload after saving, including when the cart or line was removed elsewhere.
+            if (_source.SessionId == sessionId && _source.ShopId == shopId)
+                await ReloadAsync();
+        }
+        catch (Exception exception)
+        {
+            Logger.LogError(exception, "Could not update a cart line.");
+            if (_source.SessionId == sessionId && _source.ShopId == shopId)
+                _error = "Could not confirm the cart change. Refresh the cart before trying again.";
+        }
+        finally
+        {
+            _saving = false;
+        }
+    }
+
+    private static (long ProductId, long AttributeId, long CustomizationId, long AddressId)
+        LineKey(EshopCartProduct line) =>
+        (line.IdProduct, line.IdProductAttribute, line.IdCustomization, line.IdAddressDelivery);
+}
