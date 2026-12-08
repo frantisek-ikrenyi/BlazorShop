@@ -26,10 +26,10 @@ namespace Blazor.Shop.Services.Services.Category
             await using var dbContext = await _contextFactory.CreateDbContextAsync(cancellationToken);
 
             var categories = new List<Blazor.Shop.Model.LogicalEntities.Category>();     
-            var cats = dbContext.EshopCategories.Where(t => t.Active == 1 && t.IdParent != 0).ToList();
-            var catLangs = dbContext.EshopCategoryLangs.ToList();
-            var catShops = dbContext.EshopCategoryShops.ToList();
-            var groups = dbContext.EshopCategoryGroups.ToList();
+            var cats = await dbContext.EshopCategories.Where(t => t.Active == 1 && t.IdParent != 0).ToListAsync();
+            var catLangs = await dbContext.EshopCategoryLangs.ToListAsync();
+            var catShops = await dbContext.EshopCategoryShops.ToListAsync();
+            var groups = await dbContext.EshopCategoryGroups.ToListAsync();
 
             foreach (var c in cats)
             {
@@ -81,10 +81,16 @@ namespace Blazor.Shop.Services.Services.Category
         {
             await using var dbContext = await _contextFactory.CreateDbContextAsync(cancellationToken);
             Model.LogicalEntities.Category category = new();
-            var cat = dbContext.EshopCategories.FirstOrDefault(t => t.IdCategory == id);
-            var catLang = dbContext.EshopCategoryLangs.Where(t => t.IdCategory == id).ToList();
-            var catShop = dbContext.EshopCategoryShops.Where(t => t.IdCategory == id).ToList();
-            var group = dbContext.EshopCategoryGroups.Where(t => t.IdCategory == id).ToList();
+            var cat = await dbContext.EshopCategories.FirstOrDefaultAsync(t => t.IdCategory == id);
+            var catLang = await dbContext.EshopCategoryLangs.Where(t => t.IdCategory == id).ToListAsync();
+            var catShop = await dbContext.EshopCategoryShops.Where(t => t.IdCategory == id).ToListAsync();
+            var group = await dbContext.EshopCategoryGroups.Where(t => t.IdCategory == id).ToListAsync();
+            
+            if(cat == null)
+            {
+                return category;
+            }
+
             category.CategoryInfo = cat;
             category.CategoryLangs = catLang;
             category.CategoryShops = catShop;
@@ -100,7 +106,7 @@ namespace Blazor.Shop.Services.Services.Category
             dbContext.EshopCategoryLangs.AddRange(category.CategoryLangs);
             dbContext.EshopCategoryShops.AddRange(category.CategoryShops);
             dbContext.EshopCategoryGroups.AddRange(category.GroupInfos);
-            dbContext.SaveChanges();
+            await dbContext.SaveChangesAsync();
             return true;
         }
 
@@ -110,32 +116,38 @@ namespace Blazor.Shop.Services.Services.Category
             if (category.CategoryInfo.IdCategory == 0)
             {
                 var dbCategory = dbContext.EshopCategories.Add(category.CategoryInfo);
-                dbContext.SaveChanges();
+                await dbContext.SaveChangesAsync();
                 foreach (var uiItem in category.CategoryLangs)
                 {
                     uiItem.IdCategory = category.CategoryInfo.IdCategory;
                     dbContext.EshopCategoryLangs.Add(uiItem);
                 }
-                dbContext.SaveChanges();
+                await dbContext.SaveChangesAsync();
                 foreach (var uiItem in category.GroupInfos)
                 {
                     uiItem.IdCategory = category.CategoryInfo.IdCategory;
                     dbContext.EshopCategoryGroups.Add(uiItem);
                 }
-                dbContext.SaveChanges();
+                await dbContext.SaveChangesAsync();
                 foreach (var uiItem in category.CategoryShops)
                 {
                     uiItem.IdCategory = (int)category.CategoryInfo.IdCategory;
                     dbContext.EshopCategoryShops.Add(uiItem);
                 }
-                dbContext.SaveChanges();
+                await dbContext.SaveChangesAsync();
                 return true;
             }
 
-            var cat = dbContext.EshopCategories.FirstOrDefault(t => t.IdCategory == category.CategoryInfo.IdCategory);
-            var catLang = dbContext.EshopCategoryLangs.Where(t => t.IdCategory == category.CategoryInfo.IdCategory).ToList();
-            var catShop = dbContext.EshopCategoryShops.Where(t => t.IdCategory == category.CategoryInfo.IdCategory).ToList();
-            var group = dbContext.EshopCategoryGroups.Where(t => t.IdCategory == category.CategoryInfo.IdCategory).ToList();
+            var cat = await dbContext.EshopCategories.FirstOrDefaultAsync(t => t.IdCategory == category.CategoryInfo.IdCategory);
+            
+            if(cat == null)
+            {
+                return false;
+            }
+
+            var catLang = await dbContext.EshopCategoryLangs.Where(t => t.IdCategory == category.CategoryInfo.IdCategory).ToListAsync();
+            var catShop = await dbContext.EshopCategoryShops.Where(t => t.IdCategory == category.CategoryInfo.IdCategory).ToListAsync();
+            var group = await dbContext.EshopCategoryGroups.Where(t => t.IdCategory == category.CategoryInfo.IdCategory).ToListAsync();
 
             cat.IsRootCategory = category.CategoryInfo.IsRootCategory;
             cat.DateUpd = category.CategoryInfo.DateUpd;
@@ -154,13 +166,15 @@ namespace Blazor.Shop.Services.Services.Category
             foreach (var item in catLang)
             {
                 var uiItem = category.CategoryLangs.FirstOrDefault(t => t.IdLang == item.IdLang && t.IdShop == item.IdShop);
-                item.LinkRewrite = uiItem.LinkRewrite;
-                item.AdditionalDescription = uiItem.AdditionalDescription;
-                item.Description = uiItem.Description;
-                item.MetaDescription = uiItem.MetaDescription;
-                item.MetaTitle = uiItem.MetaTitle;
-                item.Name = uiItem.Name;
-
+                if(uiItem != null)
+                {
+                    item.LinkRewrite = uiItem.LinkRewrite;
+                    item.AdditionalDescription = uiItem.AdditionalDescription;
+                    item.Description = uiItem.Description;
+                    item.MetaDescription = uiItem.MetaDescription;
+                    item.MetaTitle = uiItem.MetaTitle;
+                    item.Name = uiItem.Name;
+                }
             }
             foreach(var item in group)
             {
@@ -172,7 +186,7 @@ namespace Blazor.Shop.Services.Services.Category
 
             foreach(var grp in category.GroupInfos) 
             {
-                if(dbContext.EshopCategoryGroups.FirstOrDefault(t=>t.IdGroup == grp.IdGroup && t.IdCategory == grp.IdCategory) == null)
+                if(await dbContext.EshopCategoryGroups.FirstOrDefaultAsync(t=>t.IdGroup == grp.IdGroup && t.IdCategory == grp.IdCategory) == null)
                 {
                     dbContext.EshopCategoryGroups.Add(grp);
                 }
@@ -182,7 +196,10 @@ namespace Blazor.Shop.Services.Services.Category
             foreach (var item in catShop)
             {
                 var uiItem = category.CategoryShops.FirstOrDefault(t => t.IdShop == item.IdShop);
-                item.Position = uiItem.Position;
+                if(uiItem != null)
+                {
+                    item.Position = uiItem.Position;
+                }
             }
 
             dbContext.SaveChanges();
@@ -192,13 +209,15 @@ namespace Blazor.Shop.Services.Services.Category
         public async Task<bool> DeleteCategory(long id, CancellationToken cancellationToken = default)
         {
             await using var dbContext = await _contextFactory.CreateDbContextAsync(cancellationToken);
-            var cat = dbContext.EshopCategories.FirstOrDefault(t => t.IdCategory == id);
-            var catLang = dbContext.EshopCategoryLangs.FirstOrDefault(t => t.IdCategory == id);
-            var catShop = dbContext.EshopCategoryShops.FirstOrDefault(t => t.IdCategory == id);
-            var group = dbContext.EshopCategoryGroups.FirstOrDefault(t => t.IdCategory == id);
-
-            cat.Active = 0;
-            dbContext.SaveChanges();
+            var cat = await dbContext.EshopCategories.FirstOrDefaultAsync(t => t.IdCategory == id);
+            var catLang = await dbContext.EshopCategoryLangs.FirstOrDefaultAsync(t => t.IdCategory == id);
+            var catShop = await dbContext.EshopCategoryShops.FirstOrDefaultAsync(t => t.IdCategory == id);
+            var group = await dbContext.EshopCategoryGroups.FirstOrDefaultAsync(t => t.IdCategory == id);
+            if(cat != null)
+            {
+                cat.Active = 0;
+            }
+            await dbContext.SaveChangesAsync();
             return true;
         }
     }
