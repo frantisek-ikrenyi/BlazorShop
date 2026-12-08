@@ -987,7 +987,7 @@ INSERT INTO eshop.eshop_lang ("id_lang", "name", "active", "iso_code", "language
 
 INSERT INTO eshop.eshop_lang ("id_lang", "name", "active", "iso_code", "language_code", "locale", "date_format_lite", "date_format_full", "is_rtl") VALUES (3, 'Deutsch', 1, 'DE', 'DE', 'DE', 'd.m.Y', 'd.m.Y H:i:s', 0);
 
-INSERT INTO eshop.eshop_lang ("id_lang", "name", "active", "iso_code", "language_code", "locale", "date_format_lite", "date_format_full", "is_rtl") VALUES (4, 'Čeština', 1, 'CZ', 'CZ', 'CZ', 'd.m.Y', 'd.m.Y H:i:s', 0);
+INSERT INTO eshop.eshop_lang ("id_lang", "name", "active", "iso_code", "language_code", "locale", "date_format_lite", "date_format_full", "is_rtl") VALUES (4, 'Čeština', 1, 'CS', 'CS', 'CS', 'd.m.Y', 'd.m.Y H:i:s', 0);
 
 INSERT INTO eshop.eshop_shop ("id_shop", "id_shop_group", "name", "color", "id_category", "theme_name", "active", "deleted") VALUES (1, 1, 'BioHealingLight', '', 1, 'classic', 1, 0);
 INSERT INTO eshop.eshop_shop_group ("id_shop_group", "name", "color", "share_customer", "share_order", "share_stock", "active", "deleted") VALUES (1, 'Default', ' ', 0, 0, 0, 1, 0);

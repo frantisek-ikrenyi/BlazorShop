@@ -55,6 +55,18 @@ namespace Blazor.Shop.Services.Services.Cart
                 }
                 CartItem newProd = new CartItem();
                 newProd.Item = product;
+                var langs = await db.EshopLangs.ToListAsync();
+                var prodLangs = await db.EshopProductLangs.Where(t => t.IdProduct == productId).ToListAsync();
+                newProd.ProductNames = new Dictionary<string, string>();
+                foreach (var lang in prodLangs)
+                {
+                    var dbLang = langs.FirstOrDefault(t => t.IdLang == lang.IdLang);
+                    if (dbLang != null)
+                    {
+                        newProd.ProductNames[dbLang.IsoCode.ToLower()] = lang.Name;
+                    }
+                }
+
                 cart.Products.Add(newProd);
                 var res = await db.AddAsync<EshopCartProduct>(product);
             }
@@ -105,6 +117,17 @@ namespace Blazor.Shop.Services.Services.Cart
                 }
                 CartItem newProd = new CartItem();
                 newProd.Item = product;
+                var langs = await db.EshopLangs.ToListAsync();
+                var prodLangs = await db.EshopProductLangs.Where(t => t.IdProduct == productId).ToListAsync();
+                newProd.ProductNames = new Dictionary<string, string>();
+                foreach (var lang in prodLangs)
+                {
+                    var dbLang = langs.FirstOrDefault(t => t.IdLang == lang.IdLang);
+                    if (dbLang != null)
+                    {
+                        newProd.ProductNames[dbLang.IsoCode.ToLower()] = lang.Name;
+                    }
+                }
                 cart.Products.Add(newProd);
                 var res = await db.AddAsync<EshopCartProduct>(product);
             }
@@ -136,6 +159,9 @@ namespace Blazor.Shop.Services.Services.Cart
             var shops = db.Set<EshopCartRuleShop>().AsNoTracking().Where(t=> idsCartRules.Contains(t.IdCartRule)).ToList();
             var combinations = db.Set<EshopCartRuleCombination>().AsNoTracking().Where(t=> idsCartRules.Contains(t.IdCartRule1) || idsCartRules.Contains(t.IdCartRule2)).ToList();
             var cartProducts = db.Set<EshopCartProduct>().AsNoTracking().Where(t => t.IdCart == eshopCart.IdCart).ToList();
+            var productNames = db.Set<EshopProductLang>().AsNoTracking().Where(t => cartProducts.Select(s => s.IdProduct).Contains(t.IdProduct)).ToList();
+            var langs = await db.EshopLangs.ToListAsync();
+           
             result.CartRules = new List<CartRule>();
 
             foreach(var rule in rules)
@@ -154,6 +180,16 @@ namespace Blazor.Shop.Services.Services.Cart
             {
                 CartItem cProd = new CartItem();
                 cProd.Item = prod;
+                cProd.ProductNames = new Dictionary<string, string>();
+                var langNames = productNames.Where(t=>t.IdProduct == prod.IdProduct).ToList();
+                foreach(var langName in langNames)
+                {
+                    var language = langs.FirstOrDefault(r => r.IdLang == langName.IdLang);
+                    if(language != null)
+                    {
+                        cProd.ProductNames[language.IsoCode.ToLower()] = langName.Name;
+                    }
+                }    
                 result.Products.Add(cProd);
             }
             return result;

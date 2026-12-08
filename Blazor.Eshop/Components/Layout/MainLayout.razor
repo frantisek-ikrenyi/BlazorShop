@@ -92,6 +92,10 @@
             ip = GuestIpv4.Value;
         }
         var browser = await module.InvokeAsync<BrowserVisitorInfo>("readVisitorInfo", ShopContextService.Context.context.Language, ShopContextService.Context.ShopId, ip, extRef);
+        if (ShopContextService.Context.GuestId == null)
+        {
+            await ShopContextService.SetGuestUniqueId(Guid.NewGuid().ToString());
+        }
         await VisitTracker.RecordPageViewAsync(ShopContextService.Context.GuestId, browser, path);
     }
 }

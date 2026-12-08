@@ -39,7 +39,12 @@
     private async Task SelectLanguage(string code)
     {
         SelectedLanguage = code;
-
+        var langCode = Langs.FirstOrDefault(t => t.Lang.IsoCode.ToLower() == code.ToLower());
+        string culture = code;
+        if(langCode != null)
+        {
+            code = langCode.Lang.Locale;
+        }
         var redirectUri = Navigation.ToBaseRelativePath(Navigation.Uri);
 
         if (string.IsNullOrWhiteSpace(redirectUri))
@@ -55,10 +60,6 @@
 
     private string GetImageSource(Shop.Model.LogicalEntities.Language lang)
     {
-        if(lang.Lang.IsoCode.ToLower() == "en")
-        {
-            return $"/img/flags/england.jpg";
-        }
         if(lang.Lang.IsoCode.ToLower() == "cs")
         {
             return $"/img/flags/cz.jpg";

@@ -136,7 +136,9 @@
     private async Task AddToCart(Product product)
     {
         Cart cart = new Cart();
+
         cart.CartInfo = new EshopCart();
+        cart.CartInfo.SessionId = ShopContextService.Context.context.SessionId.ToString();
         cart.CartInfo.IdCart = Guid.NewGuid().ToString();
         cart.CartInfo.DateAdd = DateTime.Now;
         cart.CartInfo.DateUpd = DateTime.Now;

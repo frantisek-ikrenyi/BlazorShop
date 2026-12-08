@@ -1,18 +1,20 @@
 ﻿@page "/"
+@using System.Globalization
+@using Blazor.Eshop.Components.Pages.Slider
 @using Blazor.Eshop.Components.Product
 @using Blazor.Eshop.Shared
-@using Blazor.Eshop.Components.Pages.Slider
-@using Blazor.Shop.Services.Interfaces.Product
-@using Blazor.Shop.Model.LogicalEntities
-@using System.Globalization
 @using Blazor.Shop.Model.Db.Models
+@using Blazor.Shop.Model.LogicalEntities
+@using Blazor.Shop.Services.Interfaces.Cart
 @using Blazor.Shop.Services.Interfaces.Language
+@using Blazor.Shop.Services.Interfaces.Product
 
 @inject ShopContextService ShopContextService
 @inject NavigationManager NavigationManager
 @inject ISnackbar Snackbar
 @inject IProductService ProductService
 @inject ILanguageService LanguageService
+@inject ICartService CartService
 
 <MudMainContent Style="background-color: lightblue;">
     <MudContainer MaxWidth="MaxWidth.Large" Class="py-6">
@@ -91,13 +93,14 @@
 
         if (Language is null)
         {
-            Language = "en";
+            Language = "gb";
         }
 
-        if(Language == "cs")
+        if(Language == "en")
         {
-            Language = "cz";
+            Language = "gb";
         }
+
         LangId = languages.FirstOrDefault(t => t.Lang.IsoCode.ToLower() == Language).Lang.IdLang;
 
         _loadCancellationTokenSource?.Cancel();
@@ -117,6 +120,15 @@
 
     private async Task AddToCart(Product product)
     {
-        return;
+        Cart cart = new Cart();
+
+        cart.CartInfo = new EshopCart();
+        cart.CartInfo.SessionId = ShopContextService.Context.context.SessionId.ToString();
+        cart.CartInfo.IdCart = Guid.NewGuid().ToString();
+        cart.CartInfo.DateAdd = DateTime.Now;
+        cart.CartInfo.DateUpd = DateTime.Now;
+        cart.Products = new List<CartItem>();
+        cart.CartRules = new List<CartRule>();
+        var res = await CartService.InsertAsync(cart);
     }
 }
