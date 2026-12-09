@@ -15,6 +15,8 @@
 @inject IProductService ProductService
 @inject ILanguageService LanguageService
 @inject ICartService CartService
+@inject ICartStore cartStore
+@inject CartCountState CartCount
 
 <MudMainContent Style="background-color: lightblue;">
     <MudContainer MaxWidth="MaxWidth.Large" Class="py-6">
@@ -59,7 +61,7 @@
 }
 @code {
     public int ShopId = 1;
-    public string Language = "en";
+    public string Language = "gb";
     public int LangId = 1;
     private CancellationTokenSource? _loadCancellationTokenSource;
 
@@ -120,15 +122,10 @@
 
     private async Task AddToCart(Product product)
     {
-        Cart cart = new Cart();
-
-        cart.CartInfo = new EshopCart();
-        cart.CartInfo.SessionId = ShopContextService.Context.context.SessionId.ToString();
-        cart.CartInfo.IdCart = Guid.NewGuid().ToString();
-        cart.CartInfo.DateAdd = DateTime.Now;
-        cart.CartInfo.DateUpd = DateTime.Now;
-        cart.Products = new List<CartItem>();
-        cart.CartRules = new List<CartRule>();
-        var res = await CartService.InsertAsync(cart);
+        CartKey cartKey = new CartKey() { SessionId = ShopContextService.Context.context.SessionId, ShopId = ShopContextService.Context.ShopId };
+        CartLineKey lineKey = new CartLineKey { ProductId = product.EshopProduct.IdProduct };
+        await cartStore.AddAsync(cartKey, lineKey, 1, default);
+        var snapshot = await cartStore.LoadAsync(cartKey, default);
+        CartCount.SetItemCount(snapshot.ItemCount);
     }
 }

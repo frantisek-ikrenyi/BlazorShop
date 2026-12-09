@@ -116,6 +116,13 @@
 
     private bool IsBusy => _loading || _saving;
 
+    protected override async Task OnInitializedAsync()
+    {
+        _loading = true;
+        var cart = await CartService.GetCartFromSession(SessionId!, ShopId);
+        _cart = cart;
+        _loading = false;
+    }
 
     private async Task ReloadAsync()
     {

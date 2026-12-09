@@ -134,7 +134,7 @@ namespace Blazor.Shop.Services.Services.Product
                  List<ProductImage> productImages = new List<ProductImage>();
                 try
                 {
-                    eshopEshopImages = allImageData.Where(x => allImages.Select(i => i.IdImage).Contains(x.IdImage)).ToList();
+                    eshopEshopImages = allImageData.Where(x => eshopImages.Select(i => i.IdImage).Contains(x.IdImage)).ToList();
                     var countImages = eshopImages.Count();
                    
                     for (int i = 0; i < countImages; i++)

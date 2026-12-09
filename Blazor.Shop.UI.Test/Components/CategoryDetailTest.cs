@@ -83,7 +83,7 @@ namespace Blazor.Shop.UI.Admin.Test.Components
                     IdLang = 1,
                     Name = "English",
                     Active = 1,
-                    IsoCode = "en"
+                    IsoCode = "gb"
                 }
             };
 

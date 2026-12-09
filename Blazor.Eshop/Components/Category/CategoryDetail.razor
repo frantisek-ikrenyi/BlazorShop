@@ -67,7 +67,7 @@
 
     List<Language> languages { get; set; }
 
-    public string Language = "en";
+    public string Language = "gb";
 
     public int LangId = 1;
 
@@ -110,7 +110,7 @@
 
         if (Language is null)
         {
-            Language = "en";
+            Language = "gb";
         }
 
         _loadCancellationTokenSource?.Cancel();

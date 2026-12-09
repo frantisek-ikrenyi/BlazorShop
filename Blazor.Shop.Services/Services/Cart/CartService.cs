@@ -108,6 +108,7 @@ namespace Blazor.Shop.Services.Services.Cart
                 product.Quantity = quantity;
                 product.IdShop = shopId;
                 product.IdCart = cart.CartInfo.IdCart;
+                product.IdProduct = productId;
                 var prodDb = cart.Products.FirstOrDefault();
                 if (prodDb != null)
                 {

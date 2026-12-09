@@ -1,15 +1,20 @@
 ﻿
+@using System.Globalization
 @using Blazor.Eshop.Components.NavLink
+@using Blazor.Eshop.Shared
+@using Blazor.Shop.Model.LogicalEntities
+@using Blazor.Shop.Services.Interfaces.Category
 @using Blazor.Shop.Services.Interfaces.Language
 @using Microsoft.Extensions.Localization
 @using MudBlazor
-@using System.Globalization
-@using Blazor.Shop.Model.LogicalEntities
-@using Blazor.Shop.Services.Interfaces.Category
 
+@implements IDisposable
 
 @inject NavigationManager NavigationManager
 @inject IStringLocalizer<Messages> L
+@inject ICartStore cartStore
+@inject ShopContextService contextService
+@inject CartCountState CartCount
 
 <MudPaper Class="sticky-menu px-4 py-2" Elevation="2">
 
@@ -121,7 +126,6 @@
     private bool collapseNavMenu = true;
     private string? NavBarCssClass => collapseNavMenu ? null : "show";
     private string? NavButtonCssClass => collapseNavMenu ? "collapsed" : null;
-    private int cartItems { get; set; }
 
     List<Blazor.Shop.Model.LogicalEntities.Language> languages;
 
@@ -134,10 +138,26 @@
         _catService = categoryService;
     }
 
+    private int cartItems => CartCount.ItemCount;
+
+
+    private void OnCartCountChanged()
+    {
+        _ = InvokeAsync(StateHasChanged);
+    }
+
+    public void Dispose()
+    {
+        CartCount.Changed -= OnCartCountChanged;
+    }
+
     protected override async Task OnInitializedAsync()
     {
         CultureInfo.CurrentCulture = new CultureInfo("sk");
         CultureInfo.CurrentUICulture = new CultureInfo("sk");
+
+        CartCount.Changed += OnCartCountChanged;
+
         var langs = await _languageService.GetLanguages().ConfigureAwait(false);
         languages = langs?.ToList();
         categories = await _catService.GetCategories();

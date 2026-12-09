@@ -29,6 +29,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Blazor.Shop.BusinessLogic.T
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Blazor.Shop.UI.Admin.Test", "Blazor.Shop.UI.Test\Blazor.Shop.UI.Admin.Test.csproj", "{4C9AAC5F-A548-4E48-D026-B5B41F97C254}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Blazor.Migration", "Blazor.Migration\Blazor.Migration.csproj", "{B7FDA56C-CAD0-46E2-AA63-5774BC9A1CE3}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -87,6 +89,10 @@ Global
 		{4C9AAC5F-A548-4E48-D026-B5B41F97C254}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{4C9AAC5F-A548-4E48-D026-B5B41F97C254}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{4C9AAC5F-A548-4E48-D026-B5B41F97C254}.Release|Any CPU.Build.0 = Release|Any CPU
+		{B7FDA56C-CAD0-46E2-AA63-5774BC9A1CE3}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{B7FDA56C-CAD0-46E2-AA63-5774BC9A1CE3}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{B7FDA56C-CAD0-46E2-AA63-5774BC9A1CE3}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{B7FDA56C-CAD0-46E2-AA63-5774BC9A1CE3}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

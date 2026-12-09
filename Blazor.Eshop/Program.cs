@@ -72,7 +72,7 @@ builder.Services.AddScoped<ISupplierService, SupplierService>();
 builder.Services.AddScoped<IHomePageSliderService, HomePageSliderService>();
 builder.Services.AddScoped<ICartService, CartService>();
 builder.Services.AddScoped<ICartStore, CartStore>();
-
+builder.Services.AddScoped<CartCountState>();
 builder.Services.AddScoped<ShopContext>();
 builder.Services.AddScoped<EshopContextInfo>();
 builder.Services.AddScoped<ShopContextService>();
@@ -101,7 +101,7 @@ var supportedCultures = new[]
 {
     new CultureInfo("sk"),
     new CultureInfo("cs"),
-    new CultureInfo("en"),
+    new CultureInfo("gb"),
     new CultureInfo("de")
 };
 
