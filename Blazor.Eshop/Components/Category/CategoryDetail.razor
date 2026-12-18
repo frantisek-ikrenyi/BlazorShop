@@ -119,7 +119,7 @@
 
         var cancellationToken =
                     _loadCancellationTokenSource.Token;
-        products = await ProductService.GetProductsForCategory(category.CategoryInfo.IdCategory, cancellationToken);
+        products = await ProductService.GetProductsForCategory(category.CategoryInfo.IdCategory,ShopContextService.Context.ShopId, cancellationToken);
 
         LangId = languages.FirstOrDefault(t => t.Lang.IsoCode.ToLower() == Language).Lang.IdLang;
         CategoryLang = category.CategoryLangs.FirstOrDefault(t => t.IdLang == LangId && t.IdCategory == category.CategoryInfo.IdCategory);

@@ -34,4 +34,10 @@ public partial class EshopStockMvt
     public decimal? CurrentWa { get; set; }
 
     public long? Referer { get; set; }
+
+    public long? IdStockTransferShipmentDetail { get; set; }
+
+    public long? IdStockTransferReceiptDetail { get; set; }
+
+    public long? IdStockReservation { get; set; }
 }

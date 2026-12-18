@@ -5,8 +5,11 @@
 @using System.Linq
 @using System.Threading.Tasks
 @using Blazor.Eshop.Shared
+@using Blazor.Shop.Model
 @using Blazor.Shop.Model.Db.Models
+@using Blazor.Shop.Model.LogicalEntities
 @using Blazor.Shop.Services.Interfaces.Cart
+@using Blazor.Shop.Services.Interfaces.Language
 @using Blazor.Shop.Services.Interfaces.Product
 @using Microsoft.AspNetCore.Components
 @using Microsoft.Extensions.Logging
@@ -16,112 +19,292 @@
 @inject ShopContextService ShopContextService
 @inject ICartService CartService
 @inject IProductService ProductService
+@inject ILanguageService LanguageService
 @inject ILogger<Cart> Logger
 
-<MudStack Spacing="3">
-    <MudText Typo="Typo.h6">Shopping cart</MudText>
-
-    @if (_error is not null)
-    {
-        <MudAlert Severity="Severity.Error">@_error</MudAlert>
-        <MudButton Disabled="@IsBusy" OnClick="ReloadAsync">Refresh cart</MudButton>
-    }
-
-    @if (_loading || _saving)
-    {
-        <MudProgressLinear Indeterminate="true" />
-    }
-
-    @if (!_loading && _error is null)
-    {
-        @if (string.IsNullOrWhiteSpace(SessionId) || ShopId <= 0)
+<PageTitle>Cart | BlazorShop</PageTitle>
+<MudPaper Elevation="0">
+    <div class="basket">
+        <header>
+            <ol aria-label="Checkout progress">
+                <li aria-current="step"><b>1</b> Cart</li>
+                <li><b>2</b> Payment Delivery</li>
+                <li><b>3</b> Address</li>
+            </ol>
+            @if (_cart.Products.Count > 0)
+            {
+                <MudButton EndIcon="@Icons.Material.Filled.KeyboardArrowDown" OnClick="@(() => confirmClear = !confirmClear)">Empty cart</MudButton>
+            }
+        </header>
+        @if (confirmClear && _cart.Products.Count > 0)
         {
-            <MudText>Waiting for the shop session.</MudText>
+            <aside>
+                Remove all products and services?
+                <MudButton Color="Color.Error" OnClick="ClearCart">Empty cart</MudButton>
+                <MudButton OnClick="@(() => confirmClear = false)">Cancel</MudButton>
+            </aside>
         }
-        else if (_cart?.Products is not { Count: > 0 } products)
+        @if (_cart.Products.Count == 0)
         {
-            <MudText>Your cart is empty.</MudText>
+            <p role="status">Your cart is empty.</p>
         }
-        else
+        @foreach (var line in _cart.Products)
         {
-            <MudSimpleTable Dense="true" Style="overflow-x: auto;">
-                <thead>
-                    <tr>
-                        <th scope="col">Product</th>
-                        <th scope="col">Quantity</th>
-                        <th scope="col">Actions</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach (var cartItem in products)
+            <article @key="line">
+                <div class="product">
+                    <span class="photo @line.ImageUrl" aria-hidden="true"></span>
+                    <div class="name"><strong>@line.ProductNames[CultureInfo.CurrentUICulture.TwoLetterISOLanguageName.ToLower()]</strong><div class="sku">(@line.Item.IdShop.ToString() + "-" +@line.Item.IdProduct.ToString())</div></div>
+                    <div class="qty">
+                        <MudIconButton Icon="@Icons.Material.Filled.Remove" aria-label="@($"Decrease {line.Item.IdProduct.ToString()}")"
+                                       Disabled="@(line.Item.Quantity <= 1)" OnClick="@(() => line.Item.Quantity--)" />
+                        <input type="number" min="1" max="99" aria-label="Quantity for @line.Item.IdProduct.ToString()"
+                               value="@line.Item.Quantity" @onchange="e => SetCount(line, e)" />
+                        <MudIconButton Icon="@Icons.Material.Filled.Add" aria-label="@($"Increase {line.Item.IdProduct.ToString()}")"
+                                       Disabled="@(line.Item.Quantity >= 99)" OnClick="@(() => line.Item.Quantity++)" />
+                    </div>
+                    <span class="stock">@line.</span>
+                    <strong class="price">@Money(line.UnitPrice * line.Item.Quantity * (1+line.Tax.Rate))</strong>
+                    
+                </div>
+                <div class="services">
+                    @foreach (var group in line.AvailableServices.GroupBy(x => x.ServiceType))
                     {
-                        var line = cartItem.Item;
-                        var name = cartItem.ProductNames[CultureInfo.CurrentUICulture.TwoLetterISOLanguageName.ToLower()];
-                        var key = LineKey(line);
-
-                        <tr @key="key">
-                            <td>
-                                <MudText>@name</MudText>
-                                @if (line.IdProductAttribute != 0)
+                        <div class="group">
+                            @if (group.Key.Code == "EXTENDED_WARRANTY")
+                            {
+                                <span class="badge"><MudIcon Icon="@Icons.Material.Filled.AccessibilityNew" /></span>
+                            }
+                            @if (group.Key.Code == "REPLACEMENT_GUARANTEE")
+                            {
+                                <span class="badge"><MudIcon Icon="@Icons.Material.Filled.Accessibility" /></span>
+                            }
+                            @if (group.Key.Code == "INSTALLATION")
+                            {
+                                <span class="badge"><MudIcon Icon="@Icons.Material.Filled.InstallDesktop" /></span>
+                            }
+                            @if (group.Key.Code == "CONFIGURATION")
+                            {
+                                <span class="badge"><MudIcon Icon="@Icons.Material.Filled.Construction" /></span>
+                            }
+                            @if (group.Key.Code == "ASSEMBLY")
+                            {
+                                <span class="badge"><MudIcon Icon="@Icons.Material.Filled.Assistant" /></span>
+                            }
+                            @if (group.Key.Code == "MAINTENANCE")
+                            {
+                                <span class="badge"><MudIcon Icon="@Icons.Material.Filled.Domain" /></span>
+                            }
+                            @if (group.Key.Code == "TRAINING")
+                            {
+                                <span class="badge"><MudIcon Icon="@Icons.Material.Filled.ModelTraining" /></span>
+                            }
+                            @if (group.Key.Code == "CALIBRATION")
+                            {
+                                <span class="badge"><MudIcon Icon="@Icons.Material.Filled.CompassCalibration" /></span>
+                            }
+                            @if (group.Key.Code == "PC SETUP")
+                            {
+                                <span class="badge"><MudIcon Icon="@Icons.Material.Filled.LaptopChromebook" /></span>
+                            }
+                            @if (group.Key.Code == "GIFT_WRAPPING")
+                            {
+                                <span class="badge"><MudIcon Icon="@Icons.Material.Filled.CardGiftcard" /></span>
+                            }
+                            }
+                            <div>
+                                @foreach (var option in group)
                                 {
-                                    <MudText Typo="Typo.caption">Variant @line.IdProductAttribute</MudText>
+                                    <div class="option" @key="option">
+                                        <input type="checkbox" aria-label="@option.Langs.FirstOrDefault(t=>t.IdLang == LanguageId).Name" checked="@line.SelectedServices.Services.FirstOrDefault(t=>t.Service.Service.IdProductService == option.Service.IdProductService) != null"
+                                               @onchange="() => SelectOption(option, line)" />
+                                        <div>
+                                            <button class="title" @onclick="() => SelectOption(option, line)">@option.Langs.FirstOrDefault(t => t.IdLang == LanguageId).Name</button>
+                                             <p>@option.Langs.FirstOrDefault(t => t.IdLang == LanguageId).Description</p>
+                                        </div>
+                                        <span>@Money(option.PriceTaxIncl)</span>
+                                    </div>
                                 }
-                                @if (line.IdCustomization != 0)
-                                {
-                                    <MudText Typo="Typo.caption">Customization @line.IdCustomization</MudText>
-                                }
-                                @if (line.IdAddressDelivery != 0)
-                                {
-                                    <MudText Typo="Typo.caption">Delivery address @line.IdAddressDelivery</MudText>
-                                }
-                            </td>
-                            <td>
-                                <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="1">
-                                    <MudIconButton Icon="@Icons.Material.Filled.Remove"
-                                                   aria-label="@($"Decrease quantity for {name}")"
-                                                   Disabled="@(IsBusy || line.Quantity <= 1)"
-                                                   OnClick="@(() => ChangeLineAsync(line, -1))" />
-                                    <MudText>@line.Quantity</MudText>
-                                    <MudIconButton Icon="@Icons.Material.Filled.Add"
-                                                   aria-label="@($"Increase quantity for {name}")"
-                                                   Disabled="@(IsBusy || line.Quantity == long.MaxValue)"
-                                                   OnClick="@(() => ChangeLineAsync(line, 1))" />
-                                </MudStack>
-                            </td>
-                            <td>
-                                <MudButton Color="Color.Error"
-                                           Disabled="@IsBusy"
-                                           aria-label="@($"Remove {name} from cart")"
-                                           OnClick="@(() => ChangeLineAsync(line, 0))">
-                                    Remove
-                                </MudButton>
-                            </td>
-                        </tr>
+                            </div>
+                        </div>
                     }
-                </tbody>
-            </MudSimpleTable>
+                </div>
+                <div class="accessories">
+                    @foreach (var item in line.RelatedProducts)
+                    {
+                        <span class="photo @item.ImageUrl" aria-hidden="true"></span>
+                        <input type="checkbox" aria-label="@item.Names.FirstOrDefault(t => t.IdLang == LanguageId).Name" checked="@item.Checked"
+                               @onchange="() => SelectRelatedProduct(item)" />
+                        <div class="name"><strong>@item.Names.FirstOrDefault(t => t.IdLang == LanguageId).Name</strong><div class="sku">(@line.Item.IdShop.ToString() + "-" +@item.Product.IdProduct.ToString())</div></div>
+                        <span>@Money(item.Product.UnitPrice*(1+item.Tax.Rate))</span>
+                    }
+                </div>
+            </article>
         }
-    }
-</MudStack>
+        @if (_cart.Products.Count > 0)
+        {
+            <section>
+                <div>
+                    <MudButton StartIcon="@Icons.Material.Filled.ArrowCircleRight" Style="color:#266186" OnClick="@(() => promoOpen = !promoOpen)">Apply Promo/Discount Code or Gift Voucher</MudButton>
+                    @if (promoOpen)
+                    {
+                        <form @onsubmit="Apply" @onsubmit:preventDefault>
+                            <input aria-label="Promo code" placeholder="Promo code" @bind="code" />
+                            <MudButton ButtonType="ButtonType.Submit" Color="Color.Primary">Apply</MudButton>
+                        </form>
+                        @if (invalid)
+                        {
+                            <div role="alert">Unknown promo code.</div>
+                        }
+                    }
+                </div>
+                <dl aria-live="polite">
+                    @if (discounted)
+                    {
+                        <dt><button class="info" @onclick="ResetPromo">Remove SAVE10</button></dt>
+                        <dd>−@Money(Discount)</dd>
+                    }
+                    <dt>Total excl. VAT</dt>
+                    <dd>@Money(decimal.Round(Total / 1.23m, 2, MidpointRounding.AwayFromZero))</dd>
+                    <dt><strong>To Pay</strong></dt>
+                    <dd class="price">@Money(Total)</dd>
+                </dl>
+            </section>
+        }
+        <footer>
+            <MudButton Href="./" Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.ArrowLeft">Continue Shopping</MudButton>
+            @if (_cart.Products.Count > 0)
+            {
+                <MudButton Href="checkout/payment-delivery" Variant="Variant.Filled" EndIcon="@Icons.Material.Filled.ArrowRight">Continue</MudButton>
+            }
+        </footer>
+    </div>
+</MudPaper>
 
-    @code {
+@code {
     public string? SessionId { get { return ShopContextService.Context.context.SessionId.ToString(); } }
     public long ShopId { get { return ShopContextService.Context.ShopId; } }
 
+    private bool confirmClear, promoOpen, discounted, invalid;
+
+    private List<EshopCartRule> discountCodes;
     private ShopCart? _cart;
     private string? _error;
     private bool _loading;
     private bool _saving;
     private int _loadVersion;
+    private string code = "";
+    private decimal Subtotal
+    {
+        get
+        {
+            decimal result = 0;
+            foreach(var prod in _cart.Products)
+            {
+                result += prod.UnitPrice * prod.Item.Quantity * (1 + prod.Tax.Rate);
+                foreach(var svc in prod.SelectedServices.Services)
+                {
+                    result += prod.Item.Quantity * svc.TotalPriceTaxIncl;
+                }
+                foreach(var accessory in prod.RelatedProducts)
+                {
+                    if(accessory.Checked)
+                    {
+                        result += accessory.Product.UnitPrice * prod.Item.Quantity * (1 + accessory.Tax.Rate);
+                    }
+                }
+            }
+
+            return result;
+        }
+    }
+    private decimal Discount = 0;
+    private decimal Total => Subtotal - Discount;
 
     private bool IsBusy => _loading || _saving;
+
+    public long? LanguageId { get; set; }
+    List<Language> languages { get; set; }
+    public string Language = "en";
+
+    private void Apply()
+    {
+        discounted = false; 
+       
+      
+    }
 
     protected override async Task OnInitializedAsync()
     {
         _loading = true;
-        var cart = await CartService.GetCartFromSession(SessionId!, ShopId);
+        var cart = await CartService.GetCartFromSession(SessionId!, ShopId).ConfigureAwait(false);
+        discountCodes = await CartService.GetDiscountCodesAsync(ShopId,default).ConfigureAwait(false);
+
         _cart = cart;
         _loading = false;
+        Language = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName.ToLower();
+        languages = (await LanguageService.GetLanguages()).ToList();
+
+        if (Language is null)
+        {
+            Language = "gb";
+        }
+
+        LanguageId = languages.FirstOrDefault(t => t.Lang.IsoCode.ToLower() == Language).Lang.IdLang;
+    }
+
+    private static string Money(decimal amount) =>
+      amount.ToString(amount == decimal.Truncate(amount) ? "N0" : "N2", CultureInfo.InvariantCulture) + " €";
+
+    private void ResetPromo()
+    {
+        discounted = invalid = false;
+        code = "";
+    }
+
+
+    private void SelectOption(ProductServiceOption option, CartItem itemCart)
+    {
+        EshopProductServiceLink link = new EshopProductServiceLink();
+        link.IdProduct = itemCart.Item.IdProduct;
+        link.IdProductAttribute = itemCart.Item.IdProductAttribute;
+        link.IdProductService = option.Service.IdProductService;
+        link.Required = false;
+        link.Recommended = false;
+        link.Active = true;
+        link.ExclusiveGroup = option.Service.ServiceType.Code;
+        link.Position = option.Service.ServiceType.Position;
+
+        EshopCartProductService svcOption = new EshopCartProductService();
+        svcOption.DateAdd = DateTime.UtcNow;
+        svcOption.DateUpd = svcOption.DateUpd;
+        svcOption.IdCart = itemCart.Item.IdCart;
+        svcOption.IdParentCartLine = itemCart.Item.IdCartLine;
+        svcOption.Quantity = (int) itemCart.Item.Quantity;
+        svcOption.UnitPriceTaxExcl = option.PriceTaxExcl;
+        svcOption.UnitPriceTaxIncl = option.PriceTaxIncl;
+        svcOption.ProductServiceLink = link;
+        svcOption.ParentLine = itemCart.Item;
+
+        CartItemService item = new CartItemService() { Info = svcOption, Service = option };
+        itemCart.SelectedServices.Services.Add(item);
+    }
+
+    private void SelectRelatedProduct(RelatedProduct product)
+    {
+        product.Checked = true;
+    }
+
+    private static void SetCount(CartItem line, ChangeEventArgs args)
+    {
+        if (int.TryParse(args.Value?.ToString(), out int count))
+            line.Item.Quantity = Math.Clamp(count, 1, 99);
+    }
+
+    private void ClearCart()
+    {
+        _cart.Products.Clear();
+        confirmClear = false;
+        ResetPromo();
     }
 
     private async Task ReloadAsync()

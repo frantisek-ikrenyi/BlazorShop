@@ -184,12 +184,14 @@
         DataLanguages = new List<Language>();
         DataLanguages.AddRange(allLanguages);
 
-        var allProducts = await _productService.GetAllProducts(new CancellationToken());
+        shopSelected = DataShops.First().ShopInfo.IdShop.ToString();
+        langSelected = DataLanguages.First().Lang.IdLang.ToString();
+
+        var allProducts = await _productService.GetAllProducts(long.Parse(shopSelected), new CancellationToken());
         DataProducts = new List<Product>();
         DataProducts.AddRange(allProducts);
 
-        shopSelected = DataShops.First().ShopInfo.IdShop.ToString();
-        langSelected = DataLanguages.First().Lang.IdLang.ToString();
+        
     }
 }
 

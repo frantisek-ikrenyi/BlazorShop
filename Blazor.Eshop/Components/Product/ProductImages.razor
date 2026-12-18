@@ -1,10 +1,12 @@
-﻿@using Blazor.Shop.Model.LogicalEntities
+﻿@using Blazor.Eshop.Shared
+@using Blazor.Shop.Model.LogicalEntities
 @using Blazor.Shop.Services.Interfaces.Product
 @using Microsoft.AspNetCore.Components
 @using Microsoft.Extensions.Logging
 @implements IDisposable
 @inject IProductService ProductService
 @inject ILogger<ProductImages> Logger
+@inject ShopContextService context
 
 <section class="product-gallery" aria-label="Product images" aria-busy="@_loading">
     @if (_loading)
@@ -115,7 +117,7 @@
             if (productId <= 0)
                 return;
 
-            var product = await ProductService.GetProductAsync(productId, request.Token);
+            var product = await ProductService.GetProductAsync(productId, context.Context.ShopId, request.Token);
             if (_disposed || request.IsCancellationRequested || !ReferenceEquals(_request, request))
                 return;
 

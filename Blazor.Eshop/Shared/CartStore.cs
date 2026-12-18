@@ -51,7 +51,7 @@ namespace Blazor.Eshop.Shared
         // Create the cart on the first add. Increment the line atomically.
         public async Task<CartSnapshot> AddAsync(CartKey key, CartLineKey line, int quantity, CancellationToken ct)
         {
-            var cartDb = await cartService.AddProductToCartWithQuantity(key.SessionId.ToString(), key.ShopId, line.ProductId, quantity, ct);
+            var cartDb = await cartService.AddProductToCartWithQuantity(key.SessionId.ToString(), key.ShopId, line.ProductId, line.ProductAttributeId, quantity, ct);
             List<CartLine> lines = new List<CartLine>();
             foreach (var item in cartDb.Products)
             {
@@ -66,7 +66,7 @@ namespace Blazor.Eshop.Shared
         // Set an absolute quantity. Zero removes the line.
         public async  Task<CartSnapshot> SetQuantityAsync(CartKey key, CartLineKey line, int quantity, CancellationToken ct)
         {
-            var cartDb = await cartService.SetProductToCartWithQuantity(key.SessionId.ToString(), key.ShopId, line.ProductId, quantity, ct);
+            var cartDb = await cartService.SetProductToCartWithQuantity(key.SessionId.ToString(), key.ShopId, line.ProductAttributeId, line.ProductId, quantity, ct);
             List<CartLine> lines = new List<CartLine>();
             foreach (var item in cartDb.Products)
             {

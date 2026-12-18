@@ -1071,6 +1071,11 @@ namespace Blazor.Shop.Data.SqlServer.Migrations
                         .HasColumnType("datetime2(0)")
                         .HasColumnName("date_add");
 
+                    b.Property<string>("IdCartLine")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)")
+                        .HasColumnName("id_cart_line");
+
                     b.Property<long>("IdShop")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("bigint")
@@ -1084,11 +1089,103 @@ namespace Blazor.Shop.Data.SqlServer.Migrations
                     b.HasKey("IdCart", "IdProduct", "IdProductAttribute", "IdCustomization", "IdAddressDelivery")
                         .HasName("PK_eshop_cart_product_id_cart");
 
+                    b.HasAlternateKey("IdCart", "IdCartLine")
+                        .HasName("ak_svc_cart_line");
+
                     b.HasIndex(new[] { "IdCart", "DateAdd", "IdProduct", "IdProductAttribute" }, "id_cart_order");
 
                     b.HasIndex(new[] { "IdProductAttribute" }, "id_product_attribute");
 
                     b.ToTable("eshop_cart_product", "eshop");
+                });
+
+            modelBuilder.Entity("Blazor.Shop.Model.Db.Models.EshopCartProductService", b =>
+                {
+                    b.Property<long>("IdCartProductService")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id_cart_product_service");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("IdCartProductService"));
+
+                    b.Property<DateTime>("DateAdd")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("date_add");
+
+                    b.Property<DateTime>("DateUpd")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("date_upd");
+
+                    b.Property<long?>("EshopProductServiceLinkIdProductServiceLink")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("IdCart")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("nvarchar(255)")
+                        .HasColumnName("id_cart");
+
+                    b.Property<string>("IdParentCartLine")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)")
+                        .HasColumnName("id_parent_cart_line");
+
+                    b.Property<long>("IdProductServiceLink")
+                        .HasColumnType("bigint")
+                        .HasColumnName("id_product_service_link");
+
+                    b.Property<long>("ParentLineIdAddressDelivery")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("ParentLineIdCart")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<long>("ParentLineIdCustomization")
+                        .HasColumnType("bigint");
+
+                    b.Property<long>("ParentLineIdProduct")
+                        .HasColumnType("bigint");
+
+                    b.Property<long>("ParentLineIdProductAttribute")
+                        .HasColumnType("bigint");
+
+                    b.Property<int>("Quantity")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(1)
+                        .HasColumnName("quantity");
+
+                    b.Property<decimal>("UnitPriceTaxExcl")
+                        .ValueGeneratedOnAdd()
+                        .HasPrecision(20, 6)
+                        .HasColumnType("decimal(20,6)")
+                        .HasDefaultValue(0m)
+                        .HasColumnName("unit_price_tax_excl");
+
+                    b.Property<decimal>("UnitPriceTaxIncl")
+                        .ValueGeneratedOnAdd()
+                        .HasPrecision(20, 6)
+                        .HasColumnType("decimal(20,6)")
+                        .HasDefaultValue(0m)
+                        .HasColumnName("unit_price_tax_incl");
+
+                    b.HasKey("IdCartProductService")
+                        .HasName("pk_eshop_cart_product_service");
+
+                    b.HasIndex("EshopProductServiceLinkIdProductServiceLink");
+
+                    b.HasIndex("IdCart")
+                        .HasDatabaseName("ix_ecps_cart");
+
+                    b.HasIndex("IdParentCartLine")
+                        .HasDatabaseName("ix_ecps_parent_line");
+
+                    b.HasIndex("IdProductServiceLink");
+
+                    b.HasIndex("ParentLineIdCart", "ParentLineIdProduct", "ParentLineIdProductAttribute", "ParentLineIdCustomization", "ParentLineIdAddressDelivery");
+
+                    b.ToTable("eshop_cart_product_service", (string)null);
                 });
 
             modelBuilder.Entity("Blazor.Shop.Model.Db.Models.EshopCartRule", b =>
@@ -5804,6 +5901,118 @@ namespace Blazor.Shop.Data.SqlServer.Migrations
                     b.ToTable("eshop_order_detail", "eshop");
                 });
 
+            modelBuilder.Entity("Blazor.Shop.Model.Db.Models.EshopOrderDetailService", b =>
+                {
+                    b.Property<long>("IdOrderDetailService")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id_order_detail_service");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("IdOrderDetailService"));
+
+                    b.Property<DateTime>("DateAdd")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("date_add");
+
+                    b.Property<int?>("DurationMonths")
+                        .HasColumnType("int")
+                        .HasColumnName("duration_months");
+
+                    b.Property<long>("IdOrderDetailParent")
+                        .HasColumnType("bigint")
+                        .HasColumnName("id_order_detail_parent");
+
+                    b.Property<long>("IdOrderDetailServiceLine")
+                        .HasColumnType("bigint")
+                        .HasColumnName("id_order_detail_service_line");
+
+                    b.Property<long>("IdProductService")
+                        .HasColumnType("bigint")
+                        .HasColumnName("id_product_service");
+
+                    b.Property<int>("Quantity")
+                        .HasColumnType("int")
+                        .HasColumnName("quantity");
+
+                    b.Property<string>("ServiceName")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("nvarchar(255)")
+                        .HasColumnName("service_name");
+
+                    b.Property<string>("Terms")
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("terms");
+
+                    b.HasKey("IdOrderDetailService")
+                        .HasName("pk_svc_od");
+
+                    b.HasIndex("IdOrderDetailParent")
+                        .HasDatabaseName("ix_svc_od_1");
+
+                    b.HasIndex("IdOrderDetailServiceLine")
+                        .IsUnique()
+                        .HasDatabaseName("ux_svc_od");
+
+                    b.HasIndex("IdProductService")
+                        .HasDatabaseName("ix_svc_od_3");
+
+                    b.ToTable("EshopOrderDetailServices");
+                });
+
+            modelBuilder.Entity("Blazor.Shop.Model.Db.Models.EshopOrderDetailServiceTax", b =>
+                {
+                    b.Property<long>("IdOrderDetailService")
+                        .HasColumnType("bigint")
+                        .HasColumnName("id_order_detail_service");
+
+                    b.Property<long>("IdTax")
+                        .HasColumnType("bigint")
+                        .HasColumnName("id_tax");
+
+                    b.Property<int>("Position")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(0)
+                        .HasColumnName("position");
+
+                    b.Property<decimal>("Rate")
+                        .ValueGeneratedOnAdd()
+                        .HasPrecision(10, 4)
+                        .HasColumnType("decimal(10,4)")
+                        .HasDefaultValue(0m)
+                        .HasColumnName("rate");
+
+                    b.Property<decimal>("TaxableAmount")
+                        .ValueGeneratedOnAdd()
+                        .HasPrecision(20, 6)
+                        .HasColumnType("decimal(20,6)")
+                        .HasDefaultValue(0m)
+                        .HasColumnName("taxable_amount");
+
+                    b.Property<decimal>("TotalAmount")
+                        .ValueGeneratedOnAdd()
+                        .HasPrecision(20, 6)
+                        .HasColumnType("decimal(20,6)")
+                        .HasDefaultValue(0m)
+                        .HasColumnName("total_amount");
+
+                    b.Property<decimal>("UnitAmount")
+                        .ValueGeneratedOnAdd()
+                        .HasPrecision(20, 6)
+                        .HasColumnType("decimal(20,6)")
+                        .HasDefaultValue(0m)
+                        .HasColumnName("unit_amount");
+
+                    b.HasKey("IdOrderDetailService", "IdTax")
+                        .HasName("pk_eshop_order_detail_service_tax");
+
+                    b.HasIndex("IdTax")
+                        .HasDatabaseName("ix_eodst_tax");
+
+                    b.ToTable("eshop_order_detail_service_tax", (string)null);
+                });
+
             modelBuilder.Entity("Blazor.Shop.Model.Db.Models.EshopOrderDetailTax", b =>
                 {
                     b.Property<int>("IdOrderDetail")
@@ -7470,6 +7679,279 @@ namespace Blazor.Shop.Data.SqlServer.Migrations
                     b.ToTable("eshop_product_sale", "eshop");
                 });
 
+            modelBuilder.Entity("Blazor.Shop.Model.Db.Models.EshopProductService", b =>
+                {
+                    b.Property<long>("IdProductService")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id_product_service");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("IdProductService"));
+
+                    b.Property<bool>("Active")
+                        .HasColumnType("bit")
+                        .HasColumnName("active");
+
+                    b.Property<bool>("AllowStandalone")
+                        .HasColumnType("bit")
+                        .HasColumnName("allow_standalone");
+
+                    b.Property<DateTime>("DateAdd")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("date_add");
+
+                    b.Property<DateTime>("DateUpd")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("date_upd");
+
+                    b.Property<int?>("DurationMonths")
+                        .HasColumnType("int")
+                        .HasColumnName("duration_months");
+
+                    b.Property<long>("IdServiceType")
+                        .HasColumnType("bigint")
+                        .HasColumnName("id_service_type");
+
+                    b.Property<decimal?>("Percentage")
+                        .HasPrecision(10, 6)
+                        .HasColumnType("decimal(10,6)")
+                        .HasColumnName("percentage");
+
+                    b.Property<short>("PricingType")
+                        .HasColumnType("smallint")
+                        .HasColumnName("pricing_type");
+
+                    b.Property<short>("QuantityMode")
+                        .HasColumnType("smallint")
+                        .HasColumnName("quantity_mode");
+
+                    b.Property<bool>("RequiresSerialNumber")
+                        .HasColumnType("bit")
+                        .HasColumnName("requires_serial_number");
+
+                    b.HasKey("IdProductService")
+                        .HasName("pk_svc_ps");
+
+                    b.HasIndex("IdServiceType")
+                        .HasDatabaseName("ix_svc_ps_2");
+
+                    b.ToTable("EshopProductServices");
+                });
+
+            modelBuilder.Entity("Blazor.Shop.Model.Db.Models.EshopProductServiceLang", b =>
+                {
+                    b.Property<long>("IdProductService")
+                        .HasColumnType("bigint")
+                        .HasColumnName("id_product_service");
+
+                    b.Property<long>("IdLang")
+                        .HasColumnType("bigint")
+                        .HasColumnName("id_lang");
+
+                    b.Property<string>("Description")
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("description");
+
+                    b.Property<string>("DescriptionShort")
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("description_short");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("nvarchar(255)")
+                        .HasColumnName("name");
+
+                    b.Property<string>("Terms")
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("terms");
+
+                    b.HasKey("IdProductService", "IdLang")
+                        .HasName("pk_eshop_product_service_lang");
+
+                    b.HasIndex("IdLang")
+                        .HasDatabaseName("ix_epsl_lang");
+
+                    b.ToTable("eshop_product_service_lang", (string)null);
+                });
+
+            modelBuilder.Entity("Blazor.Shop.Model.Db.Models.EshopProductServiceLink", b =>
+                {
+                    b.Property<long>("IdProductServiceLink")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id_product_service_link");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("IdProductServiceLink"));
+
+                    b.Property<bool>("Active")
+                        .HasColumnType("bit")
+                        .HasColumnName("active");
+
+                    b.Property<string>("ExclusiveGroup")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)")
+                        .HasColumnName("exclusive_group");
+
+                    b.Property<long>("IdProduct")
+                        .HasColumnType("bigint")
+                        .HasColumnName("id_product");
+
+                    b.Property<long>("IdProductAttribute")
+                        .HasColumnType("bigint")
+                        .HasColumnName("id_product_attribute");
+
+                    b.Property<long>("IdProductService")
+                        .HasColumnType("bigint")
+                        .HasColumnName("id_product_service");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("int")
+                        .HasColumnName("position");
+
+                    b.Property<bool>("Recommended")
+                        .HasColumnType("bit")
+                        .HasColumnName("recommended");
+
+                    b.Property<bool>("Required")
+                        .HasColumnType("bit")
+                        .HasColumnName("required");
+
+                    b.HasKey("IdProductServiceLink")
+                        .HasName("pk_svc_pl");
+
+                    b.HasIndex("IdProduct")
+                        .HasDatabaseName("ix_svc_pl_1");
+
+                    b.HasIndex("IdProductService")
+                        .HasDatabaseName("ix_svc_pl_3");
+
+                    b.HasIndex("IdProduct", "IdProductAttribute", "IdProductService")
+                        .IsUnique()
+                        .HasDatabaseName("ux_svc_offer");
+
+                    b.ToTable("eshop_product_service_link", (string)null);
+                });
+
+            modelBuilder.Entity("Blazor.Shop.Model.Db.Models.EshopProductServicePriceRange", b =>
+                {
+                    b.Property<long>("IdProductServicePriceRange")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id_product_service_price_range");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("IdProductServicePriceRange"));
+
+                    b.Property<bool>("Active")
+                        .HasColumnType("bit")
+                        .HasColumnName("active");
+
+                    b.Property<DateTime>("DateAdd")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("date_add");
+
+                    b.Property<DateTime>("DateUpd")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("date_upd");
+
+                    b.Property<long>("IdCurrency")
+                        .HasColumnType("bigint")
+                        .HasColumnName("id_currency");
+
+                    b.Property<long>("IdProductService")
+                        .HasColumnType("bigint")
+                        .HasColumnName("id_product_service");
+
+                    b.Property<long>("IdShop")
+                        .HasColumnType("bigint")
+                        .HasColumnName("id_shop");
+
+                    b.Property<decimal>("PriceFrom")
+                        .HasPrecision(20, 6)
+                        .HasColumnType("decimal(20,6)")
+                        .HasColumnName("price_from");
+
+                    b.Property<decimal?>("PriceTo")
+                        .HasPrecision(20, 6)
+                        .HasColumnType("decimal(20,6)")
+                        .HasColumnName("price_to");
+
+                    b.Property<long>("ProductServiceShopIdProductService")
+                        .HasColumnType("bigint");
+
+                    b.Property<long>("ProductServiceShopIdShop")
+                        .HasColumnType("bigint");
+
+                    b.Property<decimal>("ServicePrice")
+                        .HasPrecision(20, 6)
+                        .HasColumnType("decimal(20,6)")
+                        .HasColumnName("service_price");
+
+                    b.HasKey("IdProductServicePriceRange");
+
+                    b.HasIndex("IdCurrency");
+
+                    b.HasIndex("ProductServiceShopIdProductService", "ProductServiceShopIdShop");
+
+                    b.HasIndex("IdProductService", "IdShop", "IdCurrency", "PriceFrom")
+                        .IsUnique()
+                        .HasDatabaseName("ux_service_price_range");
+
+                    b.ToTable("eshop_product_service_price_range", (string)null);
+                });
+
+            modelBuilder.Entity("Blazor.Shop.Model.Db.Models.EshopProductServiceShop", b =>
+                {
+                    b.Property<long>("IdProductService")
+                        .HasColumnType("bigint")
+                        .HasColumnName("id_product_service");
+
+                    b.Property<long>("IdShop")
+                        .HasColumnType("bigint")
+                        .HasColumnName("id_shop");
+
+                    b.Property<bool>("Active")
+                        .HasColumnType("bit")
+                        .HasColumnName("active");
+
+                    b.Property<long>("IdTaxRulesGroup")
+                        .HasColumnType("bigint")
+                        .HasColumnName("id_tax_rules_group");
+
+                    b.Property<decimal?>("MaximumProductPrice")
+                        .HasPrecision(20, 6)
+                        .HasColumnType("decimal(20,6)")
+                        .HasColumnName("maximum_product_price");
+
+                    b.Property<decimal?>("MinimumProductPrice")
+                        .HasPrecision(20, 6)
+                        .HasColumnType("decimal(20,6)")
+                        .HasColumnName("minimum_product_price");
+
+                    b.Property<decimal?>("Percentage")
+                        .HasPrecision(10, 6)
+                        .HasColumnType("decimal(10,6)")
+                        .HasColumnName("percentage");
+
+                    b.Property<decimal?>("Price")
+                        .HasPrecision(10, 6)
+                        .HasColumnType("decimal(10,6)")
+                        .HasColumnName("price");
+
+                    b.Property<int>("ShopIdShop")
+                        .HasColumnType("int");
+
+                    b.HasKey("IdProductService", "IdShop")
+                        .HasName("pk_svc_sh");
+
+                    b.HasIndex("IdShop")
+                        .HasDatabaseName("ix_svc_sh_1");
+
+                    b.HasIndex("ShopIdShop");
+
+                    b.ToTable("EshopProductServiceShops");
+                });
+
             modelBuilder.Entity("Blazor.Shop.Model.Db.Models.EshopProductShop", b =>
                 {
                     b.Property<long>("IdProduct")
@@ -7726,6 +8208,81 @@ namespace Blazor.Shop.Data.SqlServer.Migrations
                     b.HasIndex(new[] { "IdTag" }, "id_tag");
 
                     b.ToTable("eshop_product_tag", "eshop");
+                });
+
+            modelBuilder.Entity("Blazor.Shop.Model.Db.Models.EshopProductWarranty", b =>
+                {
+                    b.Property<long>("IdProductWarranty")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id_product_warranty");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("IdProductWarranty"));
+
+                    b.Property<DateTime>("DateAdd")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("date_add");
+
+                    b.Property<DateTime>("DateEnd")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("date_end");
+
+                    b.Property<DateTime>("DateStart")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("date_start");
+
+                    b.Property<DateTime>("DateUpd")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("date_upd");
+
+                    b.Property<long>("IdCustomer")
+                        .HasColumnType("bigint")
+                        .HasColumnName("id_customer");
+
+                    b.Property<long>("IdOrderDetail")
+                        .HasColumnType("bigint")
+                        .HasColumnName("id_order_detail");
+
+                    b.Property<long?>("IdOrderDetailService")
+                        .HasColumnType("bigint")
+                        .HasColumnName("id_order_detail_service");
+
+                    b.Property<string>("SerialNumber")
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)")
+                        .HasColumnName("serial_number");
+
+                    b.Property<short>("Status")
+                        .HasColumnType("smallint")
+                        .HasColumnName("status");
+
+                    b.Property<string>("WarrantyNumber")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)")
+                        .HasColumnName("warranty_number");
+
+                    b.Property<short>("WarrantyType")
+                        .HasColumnType("smallint")
+                        .HasColumnName("warranty_type");
+
+                    b.HasKey("IdProductWarranty")
+                        .HasName("pk_svc_pw");
+
+                    b.HasIndex("IdCustomer")
+                        .HasDatabaseName("ix_svc_pw_3");
+
+                    b.HasIndex("IdOrderDetail")
+                        .HasDatabaseName("ix_svc_pw_2");
+
+                    b.HasIndex("IdOrderDetailService")
+                        .HasDatabaseName("ix_svc_pw_1");
+
+                    b.HasIndex("WarrantyNumber")
+                        .IsUnique()
+                        .HasDatabaseName("ux_svc_pw");
+
+                    b.ToTable("EshopProductWarranties");
                 });
 
             modelBuilder.Entity("Blazor.Shop.Model.Db.Models.EshopProfile", b =>
@@ -8060,6 +8617,81 @@ namespace Blazor.Shop.Data.SqlServer.Migrations
                         .IsUnique();
 
                     b.ToTable("eshop_search_word", "eshop");
+                });
+
+            modelBuilder.Entity("Blazor.Shop.Model.Db.Models.EshopServiceType", b =>
+                {
+                    b.Property<long>("IdServiceType")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id_service_type");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("IdServiceType"));
+
+                    b.Property<bool>("Active")
+                        .HasColumnType("bit")
+                        .HasColumnName("active");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)")
+                        .HasColumnName("code");
+
+                    b.Property<DateTime>("DateAdd")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("date_add");
+
+                    b.Property<DateTime>("DateUpd")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("date_upd");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("int")
+                        .HasColumnName("position");
+
+                    b.HasKey("IdServiceType")
+                        .HasName("pk_svc_ty");
+
+                    b.HasIndex("Code")
+                        .IsUnique()
+                        .HasDatabaseName("ux_svc_ty");
+
+                    b.ToTable("eshop_service_type", (string)null);
+                });
+
+            modelBuilder.Entity("Blazor.Shop.Model.Db.Models.EshopServiceTypeLang", b =>
+                {
+                    b.Property<long>("IdServiceType")
+                        .HasColumnType("bigint")
+                        .HasColumnName("id_service_type");
+
+                    b.Property<long>("IdLang")
+                        .HasColumnType("bigint")
+                        .HasColumnName("id_lang");
+
+                    b.Property<string>("Description")
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("description");
+
+                    b.Property<int>("LangIdLang")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("nvarchar(255)")
+                        .HasColumnName("name");
+
+                    b.HasKey("IdServiceType", "IdLang")
+                        .HasName("pk_svc_tl");
+
+                    b.HasIndex("IdLang")
+                        .HasDatabaseName("ix_svc_tl_1");
+
+                    b.HasIndex("LangIdLang");
+
+                    b.ToTable("eshop_service_type_lang", (string)null);
                 });
 
             modelBuilder.Entity("Blazor.Shop.Model.Db.Models.EshopShop", b =>
@@ -8851,6 +9483,24 @@ namespace Blazor.Shop.Data.SqlServer.Migrations
                         .HasColumnType("int")
                         .HasColumnName("id_stock_mvt_reason");
 
+                    b.Property<long?>("IdStockReservation")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id_stock_reservation")
+                        .HasDefaultValueSql("(NULL)");
+
+                    b.Property<long?>("IdStockTransferReceiptDetail")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id_stock_transfer_receipt_detail")
+                        .HasDefaultValueSql("(NULL)");
+
+                    b.Property<long?>("IdStockTransferShipmentDetail")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id_stock_transfer_shipment_detail")
+                        .HasDefaultValueSql("(NULL)");
+
                     b.Property<int?>("IdSupplyOrder")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("int")
@@ -8950,6 +9600,740 @@ namespace Blazor.Shop.Data.SqlServer.Migrations
                         .HasName("PK_eshop_stock_mvt_reason_lang_id_stock_mvt_reason");
 
                     b.ToTable("eshop_stock_mvt_reason_lang", "eshop");
+                });
+
+            modelBuilder.Entity("Blazor.Shop.Model.Db.Models.EshopStockReservation", b =>
+                {
+                    b.Property<long>("IdStockReservation")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id_stock_reservation");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("IdStockReservation"));
+
+                    b.Property<DateTime>("DateAdd")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("date_add");
+
+                    b.Property<DateTime>("DateExpiration")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("date_expiration");
+
+                    b.Property<DateTime>("DateUpd")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("date_upd");
+
+                    b.Property<long>("IdOrderDetail")
+                        .HasColumnType("bigint")
+                        .HasColumnName("id_order_detail");
+
+                    b.Property<long>("IdStock")
+                        .HasColumnType("bigint")
+                        .HasColumnName("id_stock");
+
+                    b.Property<long>("IdStockTransferDetail")
+                        .HasColumnType("bigint")
+                        .HasColumnName("id_stock_transfer_detail");
+
+                    b.Property<int>("Quantity")
+                        .HasColumnType("int")
+                        .HasColumnName("quantity");
+
+                    b.Property<int>("QuantityConsumed")
+                        .HasColumnType("int")
+                        .HasColumnName("quantity_consumed");
+
+                    b.Property<int>("QuantityReleased")
+                        .HasColumnType("int")
+                        .HasColumnName("quantity_released");
+
+                    b.Property<long>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("bigint")
+                        .HasColumnName("version");
+
+                    b.HasKey("IdStockReservation")
+                        .HasName("pk_st_rs");
+
+                    b.HasIndex("IdOrderDetail")
+                        .HasDatabaseName("ix_st_rs_3");
+
+                    b.HasIndex("IdStock")
+                        .HasDatabaseName("ix_st_rs_1");
+
+                    b.HasIndex("IdStockTransferDetail")
+                        .HasDatabaseName("ix_st_rs_2");
+
+                    b.ToTable("EshopStockReservations");
+                });
+
+            modelBuilder.Entity("Blazor.Shop.Model.Db.Models.EshopStockTransfer", b =>
+                {
+                    b.Property<long>("IdStockTransfer")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id_stock_transfer");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("IdStockTransfer"));
+
+                    b.Property<DateTime>("DateAdd")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("date_add");
+
+                    b.Property<DateTime>("DateApproved")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("date_approved");
+
+                    b.Property<DateTime>("DateCancelled")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("date_cancelled");
+
+                    b.Property<DateTime>("DateCompleted")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("date_completed");
+
+                    b.Property<DateTime>("DateExpected")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("date_expected");
+
+                    b.Property<DateTime>("DateUpd")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("date_upd");
+
+                    b.Property<long>("IdCurrency")
+                        .HasColumnType("bigint")
+                        .HasColumnName("id_currency");
+
+                    b.Property<long>("IdEmployee")
+                        .HasColumnType("bigint")
+                        .HasColumnName("id_employee");
+
+                    b.Property<long>("IdEmployeeApproved")
+                        .HasColumnType("bigint")
+                        .HasColumnName("id_employee_approved");
+
+                    b.Property<long>("IdStockTransferState")
+                        .HasColumnType("bigint")
+                        .HasColumnName("id_stock_transfer_state");
+
+                    b.Property<long>("IdWarehouseFrom")
+                        .HasColumnType("bigint")
+                        .HasColumnName("id_warehouse_from");
+
+                    b.Property<long>("IdWarehouseTo")
+                        .HasColumnType("bigint")
+                        .HasColumnName("id_warehouse_to");
+
+                    b.Property<string>("Note")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("note");
+
+                    b.Property<short>("Priority")
+                        .HasColumnType("smallint")
+                        .HasColumnName("priority");
+
+                    b.Property<string>("Reference")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)")
+                        .HasColumnName("reference");
+
+                    b.Property<long>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("bigint")
+                        .HasColumnName("version");
+
+                    b.HasKey("IdStockTransfer")
+                        .HasName("pk_st_tr");
+
+                    b.HasIndex("IdCurrency")
+                        .HasDatabaseName("ix_st_tr_6");
+
+                    b.HasIndex("IdEmployee")
+                        .HasDatabaseName("ix_st_tr_4");
+
+                    b.HasIndex("IdEmployeeApproved")
+                        .HasDatabaseName("ix_st_tr_5");
+
+                    b.HasIndex("IdStockTransferState")
+                        .HasDatabaseName("ix_st_tr_3");
+
+                    b.HasIndex("IdWarehouseFrom")
+                        .HasDatabaseName("ix_st_tr_1");
+
+                    b.HasIndex("IdWarehouseTo")
+                        .HasDatabaseName("ix_st_tr_2");
+
+                    b.HasIndex("Reference")
+                        .IsUnique()
+                        .HasDatabaseName("ux_st_tr");
+
+                    b.ToTable("EshopStockTransfers");
+                });
+
+            modelBuilder.Entity("Blazor.Shop.Model.Db.Models.EshopStockTransferDetail", b =>
+                {
+                    b.Property<long>("IdStockTransferDetail")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id_stock_transfer_detail");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("IdStockTransferDetail"));
+
+                    b.Property<DateTime>("DateAdd")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("date_add");
+
+                    b.Property<DateTime>("DateUpd")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("date_upd");
+
+                    b.Property<string>("Ean13")
+                        .IsRequired()
+                        .HasMaxLength(13)
+                        .HasColumnType("nvarchar(13)")
+                        .HasColumnName("ean13");
+
+                    b.Property<long>("IdProduct")
+                        .HasColumnType("bigint")
+                        .HasColumnName("id_product");
+
+                    b.Property<long>("IdProductAttribute")
+                        .HasColumnType("bigint")
+                        .HasColumnName("id_product_attribute");
+
+                    b.Property<long>("IdStockTransfer")
+                        .HasColumnType("bigint")
+                        .HasColumnName("id_stock_transfer");
+
+                    b.Property<string>("Note")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("note");
+
+                    b.Property<string>("ProductName")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("nvarchar(255)")
+                        .HasColumnName("product_name");
+
+                    b.Property<int>("Quantity")
+                        .HasColumnType("int")
+                        .HasColumnName("quantity");
+
+                    b.Property<int>("QuantityApproved")
+                        .HasColumnType("int")
+                        .HasColumnName("quantity_approved");
+
+                    b.Property<int>("QuantityCancelled")
+                        .HasColumnType("int")
+                        .HasColumnName("quantity_cancelled");
+
+                    b.Property<string>("Reference")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)")
+                        .HasColumnName("reference");
+
+                    b.Property<decimal>("UnitCost")
+                        .HasPrecision(20, 6)
+                        .HasColumnType("decimal(20,6)")
+                        .HasColumnName("unit_cost");
+
+                    b.HasKey("IdStockTransferDetail")
+                        .HasName("pk_st_td");
+
+                    b.HasIndex("IdProduct")
+                        .HasDatabaseName("ix_st_td_2");
+
+                    b.HasIndex("IdStockTransfer")
+                        .HasDatabaseName("ix_st_td_1");
+
+                    b.ToTable("EshopStockTransferDetails");
+                });
+
+            modelBuilder.Entity("Blazor.Shop.Model.Db.Models.EshopStockTransferHistory", b =>
+                {
+                    b.Property<long>("IdStockTransferHistory")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id_stock_transfer_history");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("IdStockTransferHistory"));
+
+                    b.Property<DateTime>("DateAdd")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("date_add");
+
+                    b.Property<long>("IdEmployee")
+                        .HasColumnType("bigint")
+                        .HasColumnName("id_employee");
+
+                    b.Property<long>("IdStockTransfer")
+                        .HasColumnType("bigint")
+                        .HasColumnName("id_stock_transfer");
+
+                    b.Property<long>("IdStockTransferState")
+                        .HasColumnType("bigint")
+                        .HasColumnName("id_stock_transfer_state");
+
+                    b.Property<string>("Note")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("note");
+
+                    b.HasKey("IdStockTransferHistory")
+                        .HasName("pk_st_th");
+
+                    b.HasIndex("IdEmployee")
+                        .HasDatabaseName("ix_st_th_3");
+
+                    b.HasIndex("IdStockTransfer")
+                        .HasDatabaseName("ix_st_th_1");
+
+                    b.HasIndex("IdStockTransferState")
+                        .HasDatabaseName("ix_st_th_2");
+
+                    b.ToTable("eshop_stock_transfer_history", (string)null);
+                });
+
+            modelBuilder.Entity("Blazor.Shop.Model.Db.Models.EshopStockTransferReceipt", b =>
+                {
+                    b.Property<long>("IdStockTransferReceipt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id_stock_transfer_receipt");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("IdStockTransferReceipt"));
+
+                    b.Property<DateTime>("DateAdd")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("date_add");
+
+                    b.Property<DateTime>("DateReceived")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("date_received");
+
+                    b.Property<long>("IdEmployee")
+                        .HasColumnType("bigint")
+                        .HasColumnName("id_employee");
+
+                    b.Property<long>("IdStockTransferShipment")
+                        .HasColumnType("bigint")
+                        .HasColumnName("id_stock_transfer_shipment");
+
+                    b.Property<string>("Note")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("note");
+
+                    b.Property<string>("Reference")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)")
+                        .HasColumnName("reference");
+
+                    b.HasKey("IdStockTransferReceipt")
+                        .HasName("pk_st_rc");
+
+                    b.HasIndex("IdEmployee")
+                        .HasDatabaseName("ix_st_rc_3");
+
+                    b.HasIndex("IdStockTransferShipment")
+                        .HasDatabaseName("ix_st_rc_1");
+
+                    b.HasIndex("Reference")
+                        .IsUnique()
+                        .HasDatabaseName("ux_st_rc");
+
+                    b.ToTable("eshop_stock_transfer_receipt", (string)null);
+                });
+
+            modelBuilder.Entity("Blazor.Shop.Model.Db.Models.EshopStockTransferReceiptDetail", b =>
+                {
+                    b.Property<long>("IdStockTransferReceiptDetail")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id_stock_transfer_receipt_detail");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("IdStockTransferReceiptDetail"));
+
+                    b.Property<DateTime>("DateAdd")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("date_add");
+
+                    b.Property<long>("IdStock")
+                        .HasColumnType("bigint")
+                        .HasColumnName("id_stock");
+
+                    b.Property<long>("IdStockTransferReceipt")
+                        .HasColumnType("bigint")
+                        .HasColumnName("id_stock_transfer_receipt");
+
+                    b.Property<long>("IdStockTransferShipmentDetail")
+                        .HasColumnType("bigint")
+                        .HasColumnName("id_stock_transfer_shipment_detail");
+
+                    b.Property<string>("Note")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("note");
+
+                    b.Property<int>("QuantityDamaged")
+                        .HasColumnType("int")
+                        .HasColumnName("quantity_damaged");
+
+                    b.Property<int>("QuantityLost")
+                        .HasColumnType("int")
+                        .HasColumnName("quantity_lost");
+
+                    b.Property<int>("QuantityReceived")
+                        .HasColumnType("int")
+                        .HasColumnName("quantity_received");
+
+                    b.HasKey("IdStockTransferReceiptDetail")
+                        .HasName("pk_st_rd");
+
+                    b.HasIndex("IdStock")
+                        .HasDatabaseName("ix_st_rd_3");
+
+                    b.HasIndex("IdStockTransferReceipt")
+                        .HasDatabaseName("ix_st_rd_1");
+
+                    b.HasIndex("IdStockTransferShipmentDetail")
+                        .HasDatabaseName("ix_st_rd_2");
+
+                    b.ToTable("EshopStockTransferReceiptDetails");
+                });
+
+            modelBuilder.Entity("Blazor.Shop.Model.Db.Models.EshopStockTransferShipment", b =>
+                {
+                    b.Property<long>("IdStockTransferShipment")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id_stock_transfer_shipment");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("IdStockTransferShipment"));
+
+                    b.Property<DateTime>("DateAdd")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("date_add");
+
+                    b.Property<DateTime>("DateDispatched")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("date_dispatched");
+
+                    b.Property<DateTime>("DateExpected")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("date_expected");
+
+                    b.Property<long>("IdCarrier")
+                        .HasColumnType("bigint")
+                        .HasColumnName("id_carrier");
+
+                    b.Property<long>("IdEmployee")
+                        .HasColumnType("bigint")
+                        .HasColumnName("id_employee");
+
+                    b.Property<long>("IdStockTransfer")
+                        .HasColumnType("bigint")
+                        .HasColumnName("id_stock_transfer");
+
+                    b.Property<string>("Note")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("note");
+
+                    b.Property<string>("Reference")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)")
+                        .HasColumnName("reference");
+
+                    b.Property<decimal>("ShippingCost")
+                        .HasPrecision(20, 6)
+                        .HasColumnType("decimal(20,6)")
+                        .HasColumnName("shipping_cost");
+
+                    b.Property<string>("TrackingNumber")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)")
+                        .HasColumnName("tracking_number");
+
+                    b.HasKey("IdStockTransferShipment")
+                        .HasName("pk_st_sh");
+
+                    b.HasIndex("IdCarrier")
+                        .HasDatabaseName("ix_st_sh_4");
+
+                    b.HasIndex("IdEmployee")
+                        .HasDatabaseName("ix_st_sh_3");
+
+                    b.HasIndex("IdStockTransfer")
+                        .HasDatabaseName("ix_st_sh_1");
+
+                    b.HasIndex("Reference")
+                        .IsUnique()
+                        .HasDatabaseName("ux_st_sh");
+
+                    b.ToTable("EshopStockTransferShipments");
+                });
+
+            modelBuilder.Entity("Blazor.Shop.Model.Db.Models.EshopStockTransferShipmentDetail", b =>
+                {
+                    b.Property<long>("IdStockTransferShipmentDetail")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id_stock_transfer_shipment_detail");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("IdStockTransferShipmentDetail"));
+
+                    b.Property<string>("BatchNumber")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)")
+                        .HasColumnName("batch_number");
+
+                    b.Property<DateTime>("DateAdd")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("date_add");
+
+                    b.Property<DateTime>("ExpiryDate")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("expiry_date");
+
+                    b.Property<long>("IdStock")
+                        .HasColumnType("bigint")
+                        .HasColumnName("id_stock");
+
+                    b.Property<long>("IdStockTransferDetail")
+                        .HasColumnType("bigint")
+                        .HasColumnName("id_stock_transfer_detail");
+
+                    b.Property<long>("IdStockTransferShipment")
+                        .HasColumnType("bigint")
+                        .HasColumnName("id_stock_transfer_shipment");
+
+                    b.Property<int>("Quantity")
+                        .HasColumnType("int")
+                        .HasColumnName("quantity");
+
+                    b.Property<decimal>("UnitCost")
+                        .HasPrecision(20, 6)
+                        .HasColumnType("decimal(20,6)")
+                        .HasColumnName("unit_cost");
+
+                    b.HasKey("IdStockTransferShipmentDetail")
+                        .HasName("pk_st_sd");
+
+                    b.HasIndex("IdStock")
+                        .HasDatabaseName("ix_st_sd_3");
+
+                    b.HasIndex("IdStockTransferDetail")
+                        .HasDatabaseName("ix_st_sd_2");
+
+                    b.HasIndex("IdStockTransferShipment")
+                        .HasDatabaseName("ix_st_sd_1");
+
+                    b.ToTable("EshopStockTransferShipmentDetails");
+                });
+
+            modelBuilder.Entity("Blazor.Shop.Model.Db.Models.EshopStockTransferState", b =>
+                {
+                    b.Property<long>("IdStockTransferState")
+                        .HasColumnType("bigint")
+                        .HasColumnName("id_stock_transfer_state");
+
+                    b.Property<bool>("Active")
+                        .HasColumnType("bit")
+                        .HasColumnName("active");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)")
+                        .HasColumnName("code");
+
+                    b.Property<string>("Color")
+                        .IsRequired()
+                        .HasMaxLength(7)
+                        .HasColumnType("nvarchar(7)")
+                        .HasColumnName("color");
+
+                    b.Property<bool>("Editable")
+                        .HasColumnType("bit")
+                        .HasColumnName("editable");
+
+                    b.Property<bool>("IsFinal")
+                        .HasColumnType("bit")
+                        .HasColumnName("is_final");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("int")
+                        .HasColumnName("position");
+
+                    b.HasKey("IdStockTransferState")
+                        .HasName("pk_st_ts");
+
+                    b.HasIndex("Code")
+                        .IsUnique()
+                        .HasDatabaseName("ux_st_ts");
+
+                    b.ToTable("eshop_stock_transfer_state", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            IdStockTransferState = 1L,
+                            Active = true,
+                            Code = "DRAFT",
+                            Color = "#9E9E9E",
+                            Editable = true,
+                            IsFinal = false,
+                            Position = 1
+                        },
+                        new
+                        {
+                            IdStockTransferState = 2L,
+                            Active = true,
+                            Code = "PENDING_APPROVAL",
+                            Color = "#FF9800",
+                            Editable = false,
+                            IsFinal = false,
+                            Position = 2
+                        },
+                        new
+                        {
+                            IdStockTransferState = 3L,
+                            Active = true,
+                            Code = "APPROVED",
+                            Color = "#2196F3",
+                            Editable = false,
+                            IsFinal = false,
+                            Position = 3
+                        },
+                        new
+                        {
+                            IdStockTransferState = 4L,
+                            Active = true,
+                            Code = "RESERVED",
+                            Color = "#3F51B5",
+                            Editable = false,
+                            IsFinal = false,
+                            Position = 4
+                        },
+                        new
+                        {
+                            IdStockTransferState = 5L,
+                            Active = true,
+                            Code = "PARTIALLY_DISPATCHED",
+                            Color = "#673AB7",
+                            Editable = false,
+                            IsFinal = false,
+                            Position = 5
+                        },
+                        new
+                        {
+                            IdStockTransferState = 6L,
+                            Active = true,
+                            Code = "IN_TRANSIT",
+                            Color = "#9C27B0",
+                            Editable = false,
+                            IsFinal = false,
+                            Position = 6
+                        },
+                        new
+                        {
+                            IdStockTransferState = 7L,
+                            Active = true,
+                            Code = "PARTIALLY_RECEIVED",
+                            Color = "#009688",
+                            Editable = false,
+                            IsFinal = false,
+                            Position = 7
+                        },
+                        new
+                        {
+                            IdStockTransferState = 8L,
+                            Active = true,
+                            Code = "RECEIVED",
+                            Color = "#4CAF50",
+                            Editable = false,
+                            IsFinal = false,
+                            Position = 8
+                        },
+                        new
+                        {
+                            IdStockTransferState = 9L,
+                            Active = true,
+                            Code = "COMPLETED",
+                            Color = "#2E7D32",
+                            Editable = false,
+                            IsFinal = true,
+                            Position = 9
+                        },
+                        new
+                        {
+                            IdStockTransferState = 10L,
+                            Active = true,
+                            Code = "CANCELLED",
+                            Color = "#F44336",
+                            Editable = false,
+                            IsFinal = true,
+                            Position = 10
+                        },
+                        new
+                        {
+                            IdStockTransferState = 11L,
+                            Active = true,
+                            Code = "REJECTED",
+                            Color = "#D32F2F",
+                            Editable = false,
+                            IsFinal = true,
+                            Position = 11
+                        },
+                        new
+                        {
+                            IdStockTransferState = 12L,
+                            Active = true,
+                            Code = "DISCREPANCY",
+                            Color = "#FF5722",
+                            Editable = false,
+                            IsFinal = false,
+                            Position = 12
+                        });
+                });
+
+            modelBuilder.Entity("Blazor.Shop.Model.Db.Models.EshopStockTransferStateLang", b =>
+                {
+                    b.Property<long>("IdStockTransferState")
+                        .HasColumnType("bigint")
+                        .HasColumnName("id_stock_transfer_state");
+
+                    b.Property<long>("IdLang")
+                        .HasColumnType("bigint")
+                        .HasColumnName("id_lang");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("description");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)")
+                        .HasColumnName("name");
+
+                    b.HasKey("IdStockTransferState", "IdLang")
+                        .HasName("pk_st_tl");
+
+                    b.HasIndex("IdLang")
+                        .HasDatabaseName("ix_st_tl_1");
+
+                    b.ToTable("eshop_stock_transfer_state_lang", (string)null);
                 });
 
             modelBuilder.Entity("Blazor.Shop.Model.Db.Models.EshopStore", b =>
@@ -9095,6 +10479,57 @@ namespace Blazor.Shop.Data.SqlServer.Migrations
                     b.HasIndex(new[] { "IdShop" }, "id_shop");
 
                     b.ToTable("eshop_store_shop", "eshop");
+                });
+
+            modelBuilder.Entity("Blazor.Shop.Model.Db.Models.EshopStoreWarehouse", b =>
+                {
+                    b.Property<long>("IdStore")
+                        .HasColumnType("bigint")
+                        .HasColumnName("id_store");
+
+                    b.Property<long>("IdWarehouse")
+                        .HasColumnType("bigint")
+                        .HasColumnName("id_warehouse");
+
+                    b.Property<bool>("Active")
+                        .HasColumnType("bit")
+                        .HasColumnName("active");
+
+                    b.Property<bool>("AllowPickup")
+                        .HasColumnType("bit")
+                        .HasColumnName("allow_pickup");
+
+                    b.Property<bool>("AllowPosSale")
+                        .HasColumnType("bit")
+                        .HasColumnName("allow_pos_sale");
+
+                    b.Property<bool>("AllowShipping")
+                        .HasColumnType("bit")
+                        .HasColumnName("allow_shipping");
+
+                    b.Property<DateTime>("DateAdd")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("date_add");
+
+                    b.Property<DateTime>("DateUpd")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("date_upd");
+
+                    b.Property<long>("IdStoreWareHouse")
+                        .HasColumnType("bigint");
+
+                    b.Property<bool>("IsDefault")
+                        .HasColumnType("bit")
+                        .HasColumnName("is_default");
+
+                    b.HasKey("IdStore", "IdWarehouse")
+                        .HasName("pk_st_sw");
+
+                    b.HasIndex("IdWarehouse")
+                        .IsUnique()
+                        .HasDatabaseName("ux_st_sw");
+
+                    b.ToTable("eshop_store_warehouse", (string)null);
                 });
 
             modelBuilder.Entity("Blazor.Shop.Model.Db.Models.EshopSupplier", b =>
@@ -10180,6 +11615,67 @@ namespace Blazor.Shop.Data.SqlServer.Migrations
                     b.ToTable("eshop_warehouse_shop", "eshop");
                 });
 
+            modelBuilder.Entity("Blazor.Shop.Model.Db.Models.EshopWarrantyClaim", b =>
+                {
+                    b.Property<long>("IdWarrantyClaim")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id_warranty_claim");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("IdWarrantyClaim"));
+
+                    b.Property<string>("ClaimNumber")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)")
+                        .HasColumnName("claim_number");
+
+                    b.Property<DateTime>("DateAdd")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("date_add");
+
+                    b.Property<DateTime?>("DateResolved")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("date_resolved");
+
+                    b.Property<DateTime>("DateSubmitted")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("date_submitted");
+
+                    b.Property<DateTime>("DateUpd")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("date_upd");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("description");
+
+                    b.Property<long>("IdProductWarranty")
+                        .HasColumnType("bigint")
+                        .HasColumnName("id_product_warranty");
+
+                    b.Property<string>("Resolution")
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("resolution");
+
+                    b.Property<short>("Status")
+                        .HasColumnType("smallint")
+                        .HasColumnName("status");
+
+                    b.HasKey("IdWarrantyClaim")
+                        .HasName("pk_svc_wc");
+
+                    b.HasIndex("ClaimNumber")
+                        .IsUnique()
+                        .HasDatabaseName("ux_svc_wc");
+
+                    b.HasIndex("IdProductWarranty")
+                        .HasDatabaseName("ix_svc_wc_1");
+
+                    b.ToTable("EshopWarrantyClaims");
+                });
+
             modelBuilder.Entity("Blazor.Shop.Model.Db.Models.EshopWebBrowser", b =>
                 {
                     b.Property<long>("IdWebBrowser")
@@ -10351,6 +11847,258 @@ namespace Blazor.Shop.Data.SqlServer.Migrations
                     b.HasIndex(new[] { "IdShop" }, "id_shop");
 
                     b.ToTable("eshop_zone_shop", "eshop");
+                });
+
+            modelBuilder.Entity("Blazor.Shop.Model.Db.Models.EshopCartProductService", b =>
+                {
+                    b.HasOne("Blazor.Shop.Model.Db.Models.EshopProductServiceLink", null)
+                        .WithMany("CartProductServices")
+                        .HasForeignKey("EshopProductServiceLinkIdProductServiceLink");
+
+                    b.HasOne("Blazor.Shop.Model.Db.Models.EshopProductServiceLink", "ProductServiceLink")
+                        .WithMany()
+                        .HasForeignKey("IdProductServiceLink")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_ecps_service_link");
+
+                    b.HasOne("Blazor.Shop.Model.Db.Models.EshopCartProduct", "ParentLine")
+                        .WithMany()
+                        .HasForeignKey("ParentLineIdCart", "ParentLineIdProduct", "ParentLineIdProductAttribute", "ParentLineIdCustomization", "ParentLineIdAddressDelivery")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("ParentLine");
+
+                    b.Navigation("ProductServiceLink");
+                });
+
+            modelBuilder.Entity("Blazor.Shop.Model.Db.Models.EshopOrderDetailService", b =>
+                {
+                    b.HasOne("Blazor.Shop.Model.Db.Models.EshopOrderDetail", "OrderDetailParent")
+                        .WithMany()
+                        .HasForeignKey("IdOrderDetailParent")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_svc_od_1");
+
+                    b.HasOne("Blazor.Shop.Model.Db.Models.EshopOrderDetail", "OrderDetailServiceLine")
+                        .WithMany()
+                        .HasForeignKey("IdOrderDetailServiceLine")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_svc_od_2");
+
+                    b.HasOne("Blazor.Shop.Model.Db.Models.EshopProductService", "ProductService")
+                        .WithMany("OrderDetailServices")
+                        .HasForeignKey("IdProductService")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_svc_od_3");
+
+                    b.Navigation("OrderDetailParent");
+
+                    b.Navigation("OrderDetailServiceLine");
+
+                    b.Navigation("ProductService");
+                });
+
+            modelBuilder.Entity("Blazor.Shop.Model.Db.Models.EshopOrderDetailServiceTax", b =>
+                {
+                    b.HasOne("Blazor.Shop.Model.Db.Models.EshopOrderDetailService", "OrderDetailService")
+                        .WithMany()
+                        .HasForeignKey("IdOrderDetailService")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_eodst_order_detail_service");
+
+                    b.HasOne("Blazor.Shop.Model.Db.Models.EshopTax", "Tax")
+                        .WithMany()
+                        .HasForeignKey("IdTax")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_eodst_tax");
+
+                    b.Navigation("OrderDetailService");
+
+                    b.Navigation("Tax");
+                });
+
+            modelBuilder.Entity("Blazor.Shop.Model.Db.Models.EshopProductService", b =>
+                {
+                    b.HasOne("Blazor.Shop.Model.Db.Models.EshopServiceType", "ServiceType")
+                        .WithMany("ProductServices")
+                        .HasForeignKey("IdServiceType")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_svc_ps_2");
+
+                    b.Navigation("ServiceType");
+                });
+
+            modelBuilder.Entity("Blazor.Shop.Model.Db.Models.EshopProductServiceLang", b =>
+                {
+                    b.HasOne("Blazor.Shop.Model.Db.Models.EshopProductService", "ProductService")
+                        .WithMany()
+                        .HasForeignKey("IdProductService")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_epsl_product_service");
+
+                    b.Navigation("ProductService");
+                });
+
+            modelBuilder.Entity("Blazor.Shop.Model.Db.Models.EshopProductServiceLink", b =>
+                {
+                    b.HasOne("Blazor.Shop.Model.Db.Models.EshopProduct", "Product")
+                        .WithMany()
+                        .HasForeignKey("IdProduct")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_svc_pl_1");
+
+                    b.HasOne("Blazor.Shop.Model.Db.Models.EshopProductService", "ProductService")
+                        .WithMany("ProductServiceLinks")
+                        .HasForeignKey("IdProductService")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_svc_pl_3");
+
+                    b.Navigation("Product");
+
+                    b.Navigation("ProductService");
+                });
+
+            modelBuilder.Entity("Blazor.Shop.Model.Db.Models.EshopProductServicePriceRange", b =>
+                {
+                    b.HasOne("Blazor.Shop.Model.Db.Models.EshopCurrency", "Currency")
+                        .WithMany()
+                        .HasForeignKey("IdCurrency")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_price_range_currency");
+
+                    b.HasOne("Blazor.Shop.Model.Db.Models.EshopProductServiceShop", "ProductServiceShop")
+                        .WithMany()
+                        .HasForeignKey("ProductServiceShopIdProductService", "ProductServiceShopIdShop")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Currency");
+
+                    b.Navigation("ProductServiceShop");
+                });
+
+            modelBuilder.Entity("Blazor.Shop.Model.Db.Models.EshopProductServiceShop", b =>
+                {
+                    b.HasOne("Blazor.Shop.Model.Db.Models.EshopProductService", "ProductService")
+                        .WithMany("ProductServiceShops")
+                        .HasForeignKey("IdProductService")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_svc_sh_0");
+
+                    b.HasOne("Blazor.Shop.Model.Db.Models.EshopShop", "Shop")
+                        .WithMany()
+                        .HasForeignKey("ShopIdShop")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("ProductService");
+
+                    b.Navigation("Shop");
+                });
+
+            modelBuilder.Entity("Blazor.Shop.Model.Db.Models.EshopProductWarranty", b =>
+                {
+                    b.HasOne("Blazor.Shop.Model.Db.Models.EshopCustomer", "Customer")
+                        .WithMany()
+                        .HasForeignKey("IdCustomer")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_svc_pw_3");
+
+                    b.HasOne("Blazor.Shop.Model.Db.Models.EshopOrderDetail", "OrderDetail")
+                        .WithMany()
+                        .HasForeignKey("IdOrderDetail")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_svc_pw_2");
+
+                    b.HasOne("Blazor.Shop.Model.Db.Models.EshopOrderDetailService", "OrderDetailService")
+                        .WithMany("ProductWarranties")
+                        .HasForeignKey("IdOrderDetailService")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_svc_pw_1");
+
+                    b.Navigation("Customer");
+
+                    b.Navigation("OrderDetail");
+
+                    b.Navigation("OrderDetailService");
+                });
+
+            modelBuilder.Entity("Blazor.Shop.Model.Db.Models.EshopServiceTypeLang", b =>
+                {
+                    b.HasOne("Blazor.Shop.Model.Db.Models.EshopServiceType", "ServiceType")
+                        .WithMany("ServiceTypeLangs")
+                        .HasForeignKey("IdServiceType")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_svc_tl_0");
+
+                    b.HasOne("Blazor.Shop.Model.Db.Models.EshopLang", "Lang")
+                        .WithMany()
+                        .HasForeignKey("LangIdLang")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Lang");
+
+                    b.Navigation("ServiceType");
+                });
+
+            modelBuilder.Entity("Blazor.Shop.Model.Db.Models.EshopWarrantyClaim", b =>
+                {
+                    b.HasOne("Blazor.Shop.Model.Db.Models.EshopProductWarranty", "ProductWarranty")
+                        .WithMany("WarrantyClaims")
+                        .HasForeignKey("IdProductWarranty")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_svc_wc_1");
+
+                    b.Navigation("ProductWarranty");
+                });
+
+            modelBuilder.Entity("Blazor.Shop.Model.Db.Models.EshopOrderDetailService", b =>
+                {
+                    b.Navigation("ProductWarranties");
+                });
+
+            modelBuilder.Entity("Blazor.Shop.Model.Db.Models.EshopProductService", b =>
+                {
+                    b.Navigation("OrderDetailServices");
+
+                    b.Navigation("ProductServiceLinks");
+
+                    b.Navigation("ProductServiceShops");
+                });
+
+            modelBuilder.Entity("Blazor.Shop.Model.Db.Models.EshopProductServiceLink", b =>
+                {
+                    b.Navigation("CartProductServices");
+                });
+
+            modelBuilder.Entity("Blazor.Shop.Model.Db.Models.EshopProductWarranty", b =>
+                {
+                    b.Navigation("WarrantyClaims");
+                });
+
+            modelBuilder.Entity("Blazor.Shop.Model.Db.Models.EshopServiceType", b =>
+                {
+                    b.Navigation("ProductServices");
+
+                    b.Navigation("ServiceTypeLangs");
                 });
 #pragma warning restore 612, 618
         }

@@ -15,4 +15,8 @@
     <ProjectReference Include="..\Blazor.Shop.Model\Blazor.Shop.Model.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Folder Include="Services\PriceCalculation\" />
+  </ItemGroup>
+
 </Project>

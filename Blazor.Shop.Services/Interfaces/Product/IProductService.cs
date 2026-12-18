@@ -10,9 +10,9 @@ namespace Blazor.Shop.Services.Interfaces.Product
 {
     public interface IProductService
     {
-        Task<List<Blazor.Shop.Model.LogicalEntities.Product>> GetProductsForCategory(long categoryId, CancellationToken ct);
-        Task<List<Blazor.Shop.Model.LogicalEntities.Product>> GetAllProducts(CancellationToken ct);
-        Task<Blazor.Shop.Model.LogicalEntities.Product?> GetProductAsync(long id, CancellationToken ct);
+        Task<List<Blazor.Shop.Model.LogicalEntities.Product>> GetProductsForCategory(long categoryId, long shopId, CancellationToken ct);
+        Task<List<Blazor.Shop.Model.LogicalEntities.Product>> GetAllProducts(long shopId, CancellationToken ct);
+        Task<Blazor.Shop.Model.LogicalEntities.Product?> GetProductAsync(long id, long shopId, CancellationToken ct);
         Task<long> CreateAsync(Blazor.Shop.Model.LogicalEntities.Product aggregate, CancellationToken ct);
         Task<bool> UpdateAsync(Blazor.Shop.Model.LogicalEntities.Product aggregate, CancellationToken ct);
         Task<bool> DeleteAsync(long id, CancellationToken ct);

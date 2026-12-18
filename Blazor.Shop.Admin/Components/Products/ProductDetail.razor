@@ -563,7 +563,7 @@
         }
         else
         {
-            Aggregate = await ProductService.GetProductAsync(Id!.Value, default) ?? new Product();
+            Aggregate = await ProductService.GetProductAsync(Id!.Value,(long) _shopSelected, default) ?? new Product();
 
             if (Aggregate.EshopProduct.IdProduct == 0)
             {

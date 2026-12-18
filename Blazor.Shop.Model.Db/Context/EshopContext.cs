@@ -1,7 +1,8 @@
-﻿using System;
-using System.Collections.Generic;
-using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.Options;
+using System;
+using System.Collections.Generic;
 
 namespace Blazor.Shop.Model.Db.Models;
 
@@ -498,6 +499,662 @@ public partial class EshopContext : DbContext
     public virtual DbSet<EshopZone> EshopZones { get; set; }
 
     public virtual DbSet<EshopZoneShop> EshopZoneShops { get; set; }
+
+    public virtual DbSet<EshopStoreWarehouse> EshopStoreWarehouses => Set<EshopStoreWarehouse>();
+    public virtual DbSet<EshopStockTransfer> EshopStockTransfers => Set<EshopStockTransfer>();
+    public virtual DbSet<EshopStockTransferDetail> EshopStockTransferDetails => Set<EshopStockTransferDetail>();
+    public virtual DbSet<EshopStockTransferState> EshopStockTransferStates => Set<EshopStockTransferState>();
+    public virtual DbSet<EshopStockTransferStateLang> EshopStockTransferStateLangs => Set<EshopStockTransferStateLang>();
+    public virtual DbSet<EshopStockTransferHistory> EshopStockTransferHistories => Set<EshopStockTransferHistory>();
+    public virtual DbSet<EshopStockTransferShipment> EshopStockTransferShipments => Set<EshopStockTransferShipment>();
+    public virtual DbSet<EshopStockTransferShipmentDetail> EshopStockTransferShipmentDetails => Set<EshopStockTransferShipmentDetail>();
+    public virtual DbSet<EshopStockTransferReceipt> EshopStockTransferReceipts => Set<EshopStockTransferReceipt>();
+    public virtual DbSet<EshopStockTransferReceiptDetail> EshopStockTransferReceiptDetails => Set<EshopStockTransferReceiptDetail>();
+    public virtual DbSet<EshopStockReservation> EshopStockReservations => Set<EshopStockReservation>();
+
+    public virtual DbSet<EshopServiceType> EshopServiceTypes => Set<EshopServiceType>();
+    public virtual DbSet<EshopServiceTypeLang> EshopServiceTypeLangs => Set<EshopServiceTypeLang>();
+    public virtual DbSet<EshopProductService> EshopProductServices => Set<EshopProductService>();
+    public virtual DbSet<EshopProductServiceLink> EshopProductServiceLinks => Set<EshopProductServiceLink>();
+    public virtual DbSet<EshopProductServiceShop> EshopProductServiceShops => Set<EshopProductServiceShop>();
+    public virtual DbSet<EshopCartProductService> EshopCartProductServices => Set<EshopCartProductService>();
+    public virtual DbSet<EshopOrderDetailService> EshopOrderDetailServices => Set<EshopOrderDetailService>();
+    public virtual DbSet<EshopProductServiceLang> EshopProductServiceLangs => Set<EshopProductServiceLang>();
+    public virtual DbSet<EshopProductServicePriceRange> EshopProductServicePriceRanges => Set<EshopProductServicePriceRange>();
+    public virtual DbSet<EshopOrderDetailServiceTax> EshopOrderDetailServiceTaxes => Set<EshopOrderDetailServiceTax>();
+    public virtual DbSet<EshopProductWarranty> EshopProductWarranties => Set<EshopProductWarranty>();
+    public virtual DbSet<EshopWarrantyClaim> EshopWarrantyClaims => Set<EshopWarrantyClaim>();
+
+
+    private static void ConfigureProductServices(ModelBuilder modelBuilder)
+    {
+
+        modelBuilder.Entity<EshopCartProduct>(entity =>
+        {
+            entity.Property(x => x.IdCartLine).HasColumnName("id_cart_line").ValueGeneratedNever();
+            entity.HasAlternateKey(x => new { x.IdCart, x.IdCartLine }).HasName("ak_svc_cart_line");
+        });
+
+        modelBuilder.Entity<EshopServiceType>(entity =>
+        {
+            entity.HasKey(x => x.IdServiceType).HasName("pk_svc_ty");
+            entity.ToTable("eshop_service_type");
+            entity.HasIndex(x => x.Code).IsUnique().HasDatabaseName("ux_svc_ty");
+            entity.Property(x => x.IdServiceType).HasColumnName("id_service_type").ValueGeneratedOnAdd();
+            entity.Property(x => x.Code).HasColumnName("code").HasMaxLength(64);
+            entity.Property(x => x.Active).HasColumnName("active");
+            entity.Property(x => x.Position).HasColumnName("position");
+            entity.Property(x => x.DateAdd).HasColumnName("date_add");
+            entity.Property(x => x.DateUpd).HasColumnName("date_upd");
+        });
+
+        modelBuilder.Entity<EshopServiceTypeLang>(entity =>
+        {
+            entity.HasKey(x => new { x.IdServiceType, x.IdLang }).HasName("pk_svc_tl");
+            entity.ToTable("eshop_service_type_lang");
+            entity.Property(x => x.IdServiceType).HasColumnName("id_service_type");
+            entity.HasOne(x => x.ServiceType).WithMany(x => x.ServiceTypeLangs)
+                .HasForeignKey(x => x.IdServiceType).OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("fk_svc_tl_0");
+            entity.Property(x => x.IdLang).HasColumnName("id_lang");
+            entity.HasIndex(x => x.IdLang).HasDatabaseName("ix_svc_tl_1");
+        
+            entity.Property(x => x.Name).HasColumnName("name").HasMaxLength(255);
+            entity.Property(x => x.Description).HasColumnName("description");
+        });
+
+        modelBuilder.Entity<EshopProductService>(entity =>
+        {
+            entity.HasKey(x => x.IdProductService).HasName("pk_svc_ps");
+            entity.Property(x => x.IdProductService).HasColumnName("id_product_service").ValueGeneratedOnAdd();
+
+            entity.Property(x => x.IdServiceType).HasColumnName("id_service_type");
+            entity.HasIndex(x => x.IdServiceType).HasDatabaseName("ix_svc_ps_2");
+            entity.HasOne(x => x.ServiceType).WithMany(x => x.ProductServices)
+                .HasForeignKey(x => x.IdServiceType).OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("fk_svc_ps_2");
+            entity.Property(x => x.DurationMonths).HasColumnName("duration_months");
+            entity.Property(x => x.PricingType).HasColumnName("pricing_type").HasConversion<short>();
+            entity.Property(x => x.Percentage).HasColumnName("percentage").HasPrecision(10, 6);
+            entity.Property(x => x.AllowStandalone).HasColumnName("allow_standalone");
+            entity.Property(x => x.QuantityMode).HasColumnName("quantity_mode").HasConversion<short>();
+            entity.Property(x => x.RequiresSerialNumber).HasColumnName("requires_serial_number");
+            entity.Property(x => x.Active).HasColumnName("active");
+            entity.Property(x => x.DateAdd).HasColumnName("date_add");
+            entity.Property(x => x.DateUpd).HasColumnName("date_upd");
+        });
+
+        modelBuilder.Entity<EshopProductServiceLink>(entity =>
+        {
+            entity.HasKey(x => x.IdProductServiceLink).HasName("pk_svc_pl");
+            entity.ToTable("eshop_product_service_link");
+            entity.Property(x => x.IdProductServiceLink).HasColumnName("id_product_service_link").ValueGeneratedOnAdd();
+            entity.Property(x => x.IdProduct).HasColumnName("id_product");
+            entity.HasIndex(x => x.IdProduct).HasDatabaseName("ix_svc_pl_1");
+            entity.HasOne(x => x.Product).WithMany()
+                .HasForeignKey(x => x.IdProduct).OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("fk_svc_pl_1");
+            entity.Property(x => x.IdProductAttribute).HasColumnName("id_product_attribute");
+            entity.Property(x => x.IdProductService).HasColumnName("id_product_service");
+            entity.HasIndex(x => x.IdProductService).HasDatabaseName("ix_svc_pl_3");
+            entity.HasOne(x => x.ProductService).WithMany(x => x.ProductServiceLinks)
+                .HasForeignKey(x => x.IdProductService).OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("fk_svc_pl_3");
+            entity.Property(x => x.ExclusiveGroup).HasColumnName("exclusive_group").HasMaxLength(64);
+            entity.Property(x => x.Required).HasColumnName("required");
+            entity.Property(x => x.Recommended).HasColumnName("recommended");
+            entity.Property(x => x.Position).HasColumnName("position");
+            entity.Property(x => x.Active).HasColumnName("active");
+            entity.HasIndex(x => new { x.IdProduct, x.IdProductAttribute, x.IdProductService }).IsUnique().HasDatabaseName("ux_svc_offer");
+        });
+
+        modelBuilder.Entity<EshopProductServiceShop>(entity =>
+        {
+            entity.HasKey(x => new { x.IdProductService, x.IdShop }).HasName("pk_svc_sh");
+
+            entity.Property(x => x.IdProductService).HasColumnName("id_product_service");
+            entity.HasOne(x => x.ProductService).WithMany(x => x.ProductServiceShops)
+                .HasForeignKey(x => x.IdProductService).OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("fk_svc_sh_0");
+            entity.Property(x => x.IdShop).HasColumnName("id_shop");
+            entity.HasIndex(x => x.IdShop).HasDatabaseName("ix_svc_sh_1");
+
+            entity.Property(x => x.Active).HasColumnName("active");
+            entity.Property(x => x.IdTaxRulesGroup).HasColumnName("id_tax_rules_group");
+            entity.Property(x => x.Percentage).HasColumnName("percentage").HasPrecision(10, 6);
+            entity.Property(x => x.Price).HasColumnName("price").HasPrecision(10, 6);
+            entity.Property(x => x.MinimumProductPrice).HasColumnName("minimum_product_price").HasPrecision(20, 6);
+            entity.Property(x => x.MaximumProductPrice).HasColumnName("maximum_product_price").HasPrecision(20, 6);
+        });
+
+        modelBuilder.Entity<EshopCartProductService>(entity =>
+        {
+            entity.HasKey(e => e.IdCartProductService)
+                .HasName("pk_eshop_cart_product_service");
+
+            entity.ToTable("eshop_cart_product_service");
+
+            entity.HasIndex(e => e.IdCart)
+                .HasDatabaseName("ix_ecps_cart");
+
+            entity.HasIndex(e => e.IdParentCartLine)
+                .HasDatabaseName("ix_ecps_parent_line");
+
+            entity.Property(e => e.IdCartProductService)
+                .HasColumnName("id_cart_product_service")
+                .ValueGeneratedOnAdd();
+
+            entity.Property(e => e.IdCart)
+                .HasColumnName("id_cart")
+                .HasMaxLength(255)
+                .IsRequired();
+
+            entity.Property(e => e.IdParentCartLine)
+                .HasColumnName("id_parent_cart_line")
+                .IsRequired();
+
+            entity.Property(e => e.Quantity)
+                .HasColumnName("quantity")
+                .HasDefaultValue(1);
+
+            entity.Property(e => e.UnitPriceTaxExcl)
+                .HasColumnName("unit_price_tax_excl")
+                .HasPrecision(20, 6)
+                .HasDefaultValue(0m);
+
+            entity.Property(e => e.UnitPriceTaxIncl)
+                .HasColumnName("unit_price_tax_incl")
+                .HasPrecision(20, 6)
+                .HasDefaultValue(0m);
+
+            entity.Property(e => e.DateAdd)
+                .HasColumnName("date_add")
+                .IsRequired();
+
+            entity.Property(e => e.DateUpd)
+                .HasColumnName("date_upd")
+                .IsRequired();
+
+         
+
+            entity.HasOne(e => e.ProductServiceLink)
+                .WithMany()
+                .HasForeignKey("IdProductServiceLink")
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("fk_ecps_service_link");
+
+            entity.Property<long>("IdProductServiceLink")
+                .HasColumnName("id_product_service_link")
+                .IsRequired();
+        });
+
+        modelBuilder.Entity<EshopOrderDetailService>(entity =>
+        {
+            entity.HasKey(x => x.IdOrderDetailService).HasName("pk_svc_od");
+
+            entity.HasIndex(x => x.IdOrderDetailServiceLine).IsUnique().HasDatabaseName("ux_svc_od");
+            entity.Property(x => x.IdOrderDetailService).HasColumnName("id_order_detail_service").ValueGeneratedOnAdd();
+            entity.Property(x => x.IdOrderDetailParent).HasColumnName("id_order_detail_parent");
+            entity.HasIndex(x => x.IdOrderDetailParent).HasDatabaseName("ix_svc_od_1");
+            entity.HasOne(x => x.OrderDetailParent).WithMany()
+                .HasForeignKey(x => x.IdOrderDetailParent).OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("fk_svc_od_1");
+            entity.Property(x => x.IdOrderDetailServiceLine).HasColumnName("id_order_detail_service_line");
+            entity.HasOne(x => x.OrderDetailServiceLine).WithMany()
+                .HasForeignKey(x => x.IdOrderDetailServiceLine).OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("fk_svc_od_2");
+            entity.Property(x => x.IdProductService).HasColumnName("id_product_service");
+            entity.HasIndex(x => x.IdProductService).HasDatabaseName("ix_svc_od_3");
+            entity.HasOne(x => x.ProductService).WithMany(x => x.OrderDetailServices)
+                .HasForeignKey(x => x.IdProductService).OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("fk_svc_od_3");
+            entity.Property(x => x.DurationMonths).HasColumnName("duration_months");
+            entity.Property(x => x.Quantity).HasColumnName("quantity");
+            entity.Property(x => x.ServiceName).HasColumnName("service_name").HasMaxLength(255);
+            entity.Property(x => x.Terms).HasColumnName("terms");
+            entity.Property(x => x.DateAdd).HasColumnName("date_add");
+        });
+
+        modelBuilder.Entity<EshopProductWarranty>(entity =>
+        {
+            entity.HasKey(x => x.IdProductWarranty).HasName("pk_svc_pw");
+
+            entity.HasIndex(x => x.WarrantyNumber).IsUnique().HasDatabaseName("ux_svc_pw");
+            entity.Property(x => x.IdProductWarranty).HasColumnName("id_product_warranty").ValueGeneratedOnAdd();
+            entity.Property(x => x.IdOrderDetailService).HasColumnName("id_order_detail_service");
+            entity.HasIndex(x => x.IdOrderDetailService).HasDatabaseName("ix_svc_pw_1");
+            entity.HasOne(x => x.OrderDetailService).WithMany(x => x.ProductWarranties)
+                .HasForeignKey(x => x.IdOrderDetailService).OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("fk_svc_pw_1");
+            entity.Property(x => x.IdOrderDetail).HasColumnName("id_order_detail");
+            entity.HasIndex(x => x.IdOrderDetail).HasDatabaseName("ix_svc_pw_2");
+            entity.HasOne(x => x.OrderDetail).WithMany()
+                .HasForeignKey(x => x.IdOrderDetail).OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("fk_svc_pw_2");
+            entity.Property(x => x.IdCustomer).HasColumnName("id_customer");
+            entity.HasIndex(x => x.IdCustomer).HasDatabaseName("ix_svc_pw_3");
+            entity.HasOne(x => x.Customer).WithMany()
+                .HasForeignKey(x => x.IdCustomer).OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("fk_svc_pw_3");
+            entity.Property(x => x.SerialNumber).HasColumnName("serial_number").HasMaxLength(128);
+            entity.Property(x => x.WarrantyNumber).HasColumnName("warranty_number").HasMaxLength(64);
+            entity.Property(x => x.WarrantyType).HasColumnName("warranty_type").HasConversion<short>();
+            entity.Property(x => x.DateStart).HasColumnName("date_start");
+            entity.Property(x => x.DateEnd).HasColumnName("date_end");
+            entity.Property(x => x.Status).HasColumnName("status").HasConversion<short>();
+            entity.Property(x => x.DateAdd).HasColumnName("date_add");
+            entity.Property(x => x.DateUpd).HasColumnName("date_upd");
+        });
+
+        modelBuilder.Entity<EshopWarrantyClaim>(entity =>
+        {
+            entity.HasKey(x => x.IdWarrantyClaim).HasName("pk_svc_wc");
+
+            entity.HasIndex(x => x.ClaimNumber).IsUnique().HasDatabaseName("ux_svc_wc");
+            entity.Property(x => x.IdWarrantyClaim).HasColumnName("id_warranty_claim").ValueGeneratedOnAdd();
+            entity.Property(x => x.IdProductWarranty).HasColumnName("id_product_warranty");
+            entity.HasIndex(x => x.IdProductWarranty).HasDatabaseName("ix_svc_wc_1");
+            entity.HasOne(x => x.ProductWarranty).WithMany(x => x.WarrantyClaims)
+                .HasForeignKey(x => x.IdProductWarranty).OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("fk_svc_wc_1");
+            entity.Property(x => x.ClaimNumber).HasColumnName("claim_number").HasMaxLength(64);
+            entity.Property(x => x.Status).HasColumnName("status").HasConversion<short>();
+            entity.Property(x => x.Description).HasColumnName("description");
+            entity.Property(x => x.Resolution).HasColumnName("resolution");
+            entity.Property(x => x.DateSubmitted).HasColumnName("date_submitted");
+            entity.Property(x => x.DateResolved).HasColumnName("date_resolved");
+            entity.Property(x => x.DateAdd).HasColumnName("date_add");
+            entity.Property(x => x.DateUpd).HasColumnName("date_upd");
+        });
+
+        modelBuilder.Entity<EshopOrderDetailServiceTax>(entity =>
+        {
+            entity.HasKey(e => new { e.IdOrderDetailService, e.IdTax })
+                .HasName("pk_eshop_order_detail_service_tax");
+
+            entity.ToTable("eshop_order_detail_service_tax");
+
+            entity.HasIndex(e => e.IdTax)
+                .HasDatabaseName("ix_eodst_tax");
+
+            entity.Property(e => e.IdOrderDetailService)
+                .HasColumnName("id_order_detail_service");
+
+            entity.Property(e => e.IdTax)
+                .HasColumnName("id_tax");
+
+            entity.Property(e => e.Rate)
+                .HasColumnName("rate")
+                .HasPrecision(10, 4)
+                .HasDefaultValue(0m);
+
+            entity.Property(e => e.TaxableAmount)
+                .HasColumnName("taxable_amount")
+                .HasPrecision(20, 6)
+                .HasDefaultValue(0m);
+
+            entity.Property(e => e.UnitAmount)
+                .HasColumnName("unit_amount")
+                .HasPrecision(20, 6)
+                .HasDefaultValue(0m);
+
+            entity.Property(e => e.TotalAmount)
+                .HasColumnName("total_amount")
+                .HasPrecision(20, 6)
+                .HasDefaultValue(0m);
+
+            entity.Property(e => e.Position)
+                .HasColumnName("position")
+                .HasDefaultValue(0);
+
+            entity.HasOne(e => e.OrderDetailService)
+                .WithMany()
+                .HasForeignKey(e => e.IdOrderDetailService)
+                .OnDelete(DeleteBehavior.Cascade)
+                .HasConstraintName("fk_eodst_order_detail_service");
+
+            entity.HasOne(e => e.Tax)
+                .WithMany()
+                .HasForeignKey(e => e.IdTax)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("fk_eodst_tax");
+        });
+
+        modelBuilder.Entity<EshopProductServiceLang>(entity =>
+        {
+            entity.HasKey(e => new { e.IdProductService, e.IdLang })
+                .HasName("pk_eshop_product_service_lang");
+
+            entity.ToTable("eshop_product_service_lang");
+
+            entity.HasIndex(e => e.IdLang)
+                .HasDatabaseName("ix_epsl_lang");
+
+            entity.Property(e => e.IdProductService)
+                .HasColumnName("id_product_service");
+
+            entity.Property(e => e.IdLang)
+                .HasColumnName("id_lang");
+
+            entity.Property(e => e.Name)
+                .HasColumnName("name")
+                .HasMaxLength(255)
+                .IsRequired();
+
+            entity.Property(e => e.Description)
+                .HasColumnName("description");
+
+            entity.Property(e => e.DescriptionShort)
+                .HasColumnName("description_short");
+
+            entity.Property(e => e.Terms)
+                .HasColumnName("terms");
+
+            entity.HasOne(e => e.ProductService)
+                .WithMany()
+                .HasForeignKey(e => e.IdProductService)
+                .OnDelete(DeleteBehavior.Cascade)
+                .HasConstraintName("fk_epsl_product_service");
+        });
+    }
+
+    private static void ConfigureStockTransfers(ModelBuilder modelBuilder)
+    {
+        modelBuilder.Entity<EshopStoreWarehouse>(entity =>
+        {
+            entity.HasKey(x => new { x.IdStore, x.IdWarehouse }).HasName("pk_st_sw");
+            entity.ToTable("eshop_store_warehouse");
+            entity.HasIndex(x => x.IdWarehouse).IsUnique().HasDatabaseName("ux_st_sw");
+            entity.Property(x => x.IdStore).HasColumnName("id_store");
+            entity.Property(x => x.IdWarehouse).HasColumnName("id_warehouse");
+            entity.Property(x => x.IsDefault).HasColumnName("is_default");
+            entity.Property(x => x.AllowPickup).HasColumnName("allow_pickup");
+            entity.Property(x => x.AllowShipping).HasColumnName("allow_shipping");
+            entity.Property(x => x.AllowPosSale).HasColumnName("allow_pos_sale");
+            entity.Property(x => x.Active).HasColumnName("active");
+            entity.Property(x => x.DateAdd).HasColumnName("date_add");
+            entity.Property(x => x.DateUpd).HasColumnName("date_upd");
+        });
+
+        modelBuilder.Entity<EshopStockTransfer>(entity =>
+        {
+            entity.HasKey(x => x.IdStockTransfer).HasName("pk_st_tr");
+            entity.HasIndex(x => x.Reference).IsUnique().HasDatabaseName("ux_st_tr");
+            entity.Property(x => x.IdStockTransfer).HasColumnName("id_stock_transfer").ValueGeneratedOnAdd();
+            entity.Property(x => x.IdWarehouseFrom).HasColumnName("id_warehouse_from");
+            entity.HasIndex(x => x.IdWarehouseFrom).HasDatabaseName("ix_st_tr_1");
+         
+            entity.Property(x => x.IdWarehouseTo).HasColumnName("id_warehouse_to");
+            entity.HasIndex(x => x.IdWarehouseTo).HasDatabaseName("ix_st_tr_2");
+           
+            entity.Property(x => x.IdStockTransferState).HasColumnName("id_stock_transfer_state");
+            entity.HasIndex(x => x.IdStockTransferState).HasDatabaseName("ix_st_tr_3");
+           
+            entity.Property(x => x.IdEmployee).HasColumnName("id_employee");
+            entity.HasIndex(x => x.IdEmployee).HasDatabaseName("ix_st_tr_4");
+           
+            entity.Property(x => x.IdEmployeeApproved).HasColumnName("id_employee_approved");
+            entity.HasIndex(x => x.IdEmployeeApproved).HasDatabaseName("ix_st_tr_5");
+           
+            entity.Property(x => x.IdCurrency).HasColumnName("id_currency");
+            entity.HasIndex(x => x.IdCurrency).HasDatabaseName("ix_st_tr_6");
+           
+            entity.Property(x => x.Reference).HasColumnName("reference").HasMaxLength(64);
+            entity.Property(x => x.Priority).HasColumnName("priority");
+            entity.Property(x => x.DateExpected).HasColumnName("date_expected");
+            entity.Property(x => x.DateApproved).HasColumnName("date_approved");
+            entity.Property(x => x.DateCompleted).HasColumnName("date_completed");
+            entity.Property(x => x.DateCancelled).HasColumnName("date_cancelled");
+            entity.Property(x => x.Note).HasColumnName("note");
+            entity.Property(x => x.Version).HasColumnName("version").IsConcurrencyToken();
+            entity.Property(x => x.DateAdd).HasColumnName("date_add");
+            entity.Property(x => x.DateUpd).HasColumnName("date_upd");
+        });
+
+        modelBuilder.Entity<EshopStockTransferDetail>(entity =>
+        {
+            entity.HasKey(x => x.IdStockTransferDetail).HasName("pk_st_td");
+            entity.Property(x => x.IdStockTransferDetail).HasColumnName("id_stock_transfer_detail").ValueGeneratedOnAdd();
+            entity.Property(x => x.IdStockTransfer).HasColumnName("id_stock_transfer");
+            entity.HasIndex(x => x.IdStockTransfer).HasDatabaseName("ix_st_td_1");
+         
+            entity.Property(x => x.IdProduct).HasColumnName("id_product");
+            entity.HasIndex(x => x.IdProduct).HasDatabaseName("ix_st_td_2");
+       
+            entity.Property(x => x.IdProductAttribute).HasColumnName("id_product_attribute");
+            entity.Property(x => x.Reference).HasColumnName("reference").HasMaxLength(64);
+            entity.Property(x => x.ProductName).HasColumnName("product_name").HasMaxLength(255);
+            entity.Property(x => x.Ean13).HasColumnName("ean13").HasMaxLength(13);
+            entity.Property(x => x.Quantity).HasColumnName("quantity");
+            entity.Property(x => x.QuantityApproved).HasColumnName("quantity_approved");
+            entity.Property(x => x.QuantityCancelled).HasColumnName("quantity_cancelled");
+            entity.Property(x => x.UnitCost).HasColumnName("unit_cost").HasPrecision(20, 6);
+            entity.Property(x => x.Note).HasColumnName("note");
+            entity.Property(x => x.DateAdd).HasColumnName("date_add");
+            entity.Property(x => x.DateUpd).HasColumnName("date_upd");
+        });
+
+        modelBuilder.Entity<EshopStockTransferState>(entity =>
+        {
+            entity.HasKey(x => x.IdStockTransferState).HasName("pk_st_ts");
+            entity.ToTable("eshop_stock_transfer_state");
+            entity.HasIndex(x => x.Code).IsUnique().HasDatabaseName("ux_st_ts");
+            entity.Property(x => x.IdStockTransferState).HasColumnName("id_stock_transfer_state").ValueGeneratedNever();
+            entity.Property(x => x.Code).HasColumnName("code").HasMaxLength(50);
+            entity.Property(x => x.Color).HasColumnName("color").HasMaxLength(7);
+            entity.Property(x => x.Editable).HasColumnName("editable");
+            entity.Property(x => x.IsFinal).HasColumnName("is_final");
+            entity.Property(x => x.Active).HasColumnName("active");
+            entity.Property(x => x.Position).HasColumnName("position");
+            entity.HasData(
+                new { IdStockTransferState = 1L, Code = "DRAFT", Color = "#9E9E9E", Editable = true, IsFinal = false, Active = true, Position = 1 },
+                new { IdStockTransferState = 2L, Code = "PENDING_APPROVAL", Color = "#FF9800", Editable = false, IsFinal = false, Active = true, Position = 2 },
+                new { IdStockTransferState = 3L, Code = "APPROVED", Color = "#2196F3", Editable = false, IsFinal = false, Active = true, Position = 3 },
+                new { IdStockTransferState = 4L, Code = "RESERVED", Color = "#3F51B5", Editable = false, IsFinal = false, Active = true, Position = 4 },
+                new { IdStockTransferState = 5L, Code = "PARTIALLY_DISPATCHED", Color = "#673AB7", Editable = false, IsFinal = false, Active = true, Position = 5 },
+                new { IdStockTransferState = 6L, Code = "IN_TRANSIT", Color = "#9C27B0", Editable = false, IsFinal = false, Active = true, Position = 6 },
+                new { IdStockTransferState = 7L, Code = "PARTIALLY_RECEIVED", Color = "#009688", Editable = false, IsFinal = false, Active = true, Position = 7 },
+                new { IdStockTransferState = 8L, Code = "RECEIVED", Color = "#4CAF50", Editable = false, IsFinal = false, Active = true, Position = 8 },
+                new { IdStockTransferState = 9L, Code = "COMPLETED", Color = "#2E7D32", Editable = false, IsFinal = true, Active = true, Position = 9 },
+                new { IdStockTransferState = 10L, Code = "CANCELLED", Color = "#F44336", Editable = false, IsFinal = true, Active = true, Position = 10 },
+                new { IdStockTransferState = 11L, Code = "REJECTED", Color = "#D32F2F", Editable = false, IsFinal = true, Active = true, Position = 11 },
+                new { IdStockTransferState = 12L, Code = "DISCREPANCY", Color = "#FF5722", Editable = false, IsFinal = false, Active = true, Position = 12 });
+        });
+
+        modelBuilder.Entity<EshopStockTransferStateLang>(entity =>
+        {
+            entity.HasKey(x => new { x.IdStockTransferState, x.IdLang }).HasName("pk_st_tl");
+            entity.ToTable("eshop_stock_transfer_state_lang");
+            entity.Property(x => x.IdStockTransferState).HasColumnName("id_stock_transfer_state");
+          
+            entity.Property(x => x.IdLang).HasColumnName("id_lang");
+            entity.HasIndex(x => x.IdLang).HasDatabaseName("ix_st_tl_1");
+         
+            entity.Property(x => x.Name).HasColumnName("name").HasMaxLength(128);
+            entity.Property(x => x.Description).HasColumnName("description");
+        });
+
+        modelBuilder.Entity<EshopStockTransferHistory>(entity =>
+        {
+            entity.HasKey(x => x.IdStockTransferHistory).HasName("pk_st_th");
+            entity.ToTable("eshop_stock_transfer_history");
+            entity.Property(x => x.IdStockTransferHistory).HasColumnName("id_stock_transfer_history").ValueGeneratedOnAdd();
+            entity.Property(x => x.IdStockTransfer).HasColumnName("id_stock_transfer");
+            entity.HasIndex(x => x.IdStockTransfer).HasDatabaseName("ix_st_th_1");
+           
+            entity.Property(x => x.IdStockTransferState).HasColumnName("id_stock_transfer_state");
+            entity.HasIndex(x => x.IdStockTransferState).HasDatabaseName("ix_st_th_2");
+         
+            entity.Property(x => x.IdEmployee).HasColumnName("id_employee");
+            entity.HasIndex(x => x.IdEmployee).HasDatabaseName("ix_st_th_3");
+          
+            entity.Property(x => x.Note).HasColumnName("note");
+            entity.Property(x => x.DateAdd).HasColumnName("date_add");
+        });
+
+        modelBuilder.Entity<EshopStockTransferShipment>(entity =>
+        {
+            entity.HasKey(x => x.IdStockTransferShipment).HasName("pk_st_sh");
+            entity.HasIndex(x => x.Reference).IsUnique().HasDatabaseName("ux_st_sh");
+            entity.Property(x => x.IdStockTransferShipment).HasColumnName("id_stock_transfer_shipment").ValueGeneratedOnAdd();
+            entity.Property(x => x.IdStockTransfer).HasColumnName("id_stock_transfer");
+            entity.HasIndex(x => x.IdStockTransfer).HasDatabaseName("ix_st_sh_1");
+          
+            entity.Property(x => x.Reference).HasColumnName("reference").HasMaxLength(64);
+            entity.Property(x => x.IdEmployee).HasColumnName("id_employee");
+            entity.HasIndex(x => x.IdEmployee).HasDatabaseName("ix_st_sh_3");
+          
+            entity.Property(x => x.IdCarrier).HasColumnName("id_carrier");
+            entity.HasIndex(x => x.IdCarrier).HasDatabaseName("ix_st_sh_4");
+           
+            entity.Property(x => x.TrackingNumber).HasColumnName("tracking_number").HasMaxLength(128);
+            entity.Property(x => x.ShippingCost).HasColumnName("shipping_cost").HasPrecision(20, 6);
+            entity.Property(x => x.DateDispatched).HasColumnName("date_dispatched");
+            entity.Property(x => x.DateExpected).HasColumnName("date_expected");
+            entity.Property(x => x.Note).HasColumnName("note");
+            entity.Property(x => x.DateAdd).HasColumnName("date_add");
+        });
+
+        modelBuilder.Entity<EshopStockTransferShipmentDetail>(entity =>
+        {
+            entity.HasKey(x => x.IdStockTransferShipmentDetail).HasName("pk_st_sd");
+            entity.Property(x => x.IdStockTransferShipmentDetail).HasColumnName("id_stock_transfer_shipment_detail").ValueGeneratedOnAdd();
+            entity.Property(x => x.IdStockTransferShipment).HasColumnName("id_stock_transfer_shipment");
+            entity.HasIndex(x => x.IdStockTransferShipment).HasDatabaseName("ix_st_sd_1");
+          
+            entity.Property(x => x.IdStockTransferDetail).HasColumnName("id_stock_transfer_detail");
+            entity.HasIndex(x => x.IdStockTransferDetail).HasDatabaseName("ix_st_sd_2");
+           
+            entity.Property(x => x.IdStock).HasColumnName("id_stock");
+            entity.HasIndex(x => x.IdStock).HasDatabaseName("ix_st_sd_3");
+          
+            entity.Property(x => x.Quantity).HasColumnName("quantity");
+            entity.Property(x => x.UnitCost).HasColumnName("unit_cost").HasPrecision(20, 6);
+            entity.Property(x => x.BatchNumber).HasColumnName("batch_number").HasMaxLength(64);
+            entity.Property(x => x.ExpiryDate).HasColumnName("expiry_date");
+            entity.Property(x => x.DateAdd).HasColumnName("date_add");
+        });
+
+        modelBuilder.Entity<EshopStockTransferReceipt>(entity =>
+        {
+            entity.HasKey(x => x.IdStockTransferReceipt).HasName("pk_st_rc");
+            entity.ToTable("eshop_stock_transfer_receipt");
+            entity.HasIndex(x => x.Reference).IsUnique().HasDatabaseName("ux_st_rc");
+            entity.Property(x => x.IdStockTransferReceipt).HasColumnName("id_stock_transfer_receipt").ValueGeneratedOnAdd();
+            entity.Property(x => x.IdStockTransferShipment).HasColumnName("id_stock_transfer_shipment");
+            entity.HasIndex(x => x.IdStockTransferShipment).HasDatabaseName("ix_st_rc_1");
+           
+            entity.Property(x => x.Reference).HasColumnName("reference").HasMaxLength(64);
+            entity.Property(x => x.IdEmployee).HasColumnName("id_employee");
+            entity.HasIndex(x => x.IdEmployee).HasDatabaseName("ix_st_rc_3");
+          
+            entity.Property(x => x.DateReceived).HasColumnName("date_received");
+            entity.Property(x => x.Note).HasColumnName("note");
+            entity.Property(x => x.DateAdd).HasColumnName("date_add");
+        });
+
+        modelBuilder.Entity<EshopStockTransferReceiptDetail>(entity =>
+        {
+            entity.HasKey(x => x.IdStockTransferReceiptDetail).HasName("pk_st_rd");
+            entity.Property(x => x.IdStockTransferReceiptDetail).HasColumnName("id_stock_transfer_receipt_detail").ValueGeneratedOnAdd();
+            entity.Property(x => x.IdStockTransferReceipt).HasColumnName("id_stock_transfer_receipt");
+            entity.HasIndex(x => x.IdStockTransferReceipt).HasDatabaseName("ix_st_rd_1");
+         
+            entity.Property(x => x.IdStockTransferShipmentDetail).HasColumnName("id_stock_transfer_shipment_detail");
+            entity.HasIndex(x => x.IdStockTransferShipmentDetail).HasDatabaseName("ix_st_rd_2");
+          
+            entity.Property(x => x.IdStock).HasColumnName("id_stock");
+            entity.HasIndex(x => x.IdStock).HasDatabaseName("ix_st_rd_3");
+          
+            entity.Property(x => x.QuantityReceived).HasColumnName("quantity_received");
+            entity.Property(x => x.QuantityDamaged).HasColumnName("quantity_damaged");
+            entity.Property(x => x.QuantityLost).HasColumnName("quantity_lost");
+            entity.Property(x => x.Note).HasColumnName("note");
+            entity.Property(x => x.DateAdd).HasColumnName("date_add");
+        });
+
+        modelBuilder.Entity<EshopStockReservation>(entity =>
+        {
+            entity.HasKey(x => x.IdStockReservation).HasName("pk_st_rs");
+
+            entity.Property(x => x.IdStockReservation).HasColumnName("id_stock_reservation").ValueGeneratedOnAdd();
+            entity.Property(x => x.IdStock).HasColumnName("id_stock");
+            entity.HasIndex(x => x.IdStock).HasDatabaseName("ix_st_rs_1");
+
+            entity.Property(x => x.IdStockTransferDetail).HasColumnName("id_stock_transfer_detail");
+            entity.HasIndex(x => x.IdStockTransferDetail).HasDatabaseName("ix_st_rs_2");
+          
+            entity.Property(x => x.IdOrderDetail).HasColumnName("id_order_detail");
+            entity.HasIndex(x => x.IdOrderDetail).HasDatabaseName("ix_st_rs_3");
+        
+            entity.Property(x => x.Quantity).HasColumnName("quantity");
+            entity.Property(x => x.QuantityConsumed).HasColumnName("quantity_consumed");
+            entity.Property(x => x.QuantityReleased).HasColumnName("quantity_released");
+            entity.Property(x => x.DateExpiration).HasColumnName("date_expiration");
+            entity.Property(x => x.Version).HasColumnName("version").IsConcurrencyToken();
+            entity.Property(x => x.DateAdd).HasColumnName("date_add");
+            entity.Property(x => x.DateUpd).HasColumnName("date_upd");
+        });
+
+        modelBuilder.Entity<EshopProductServicePriceRange>(entity =>
+        {
+            entity.ToTable("eshop_product_service_price_range");
+
+            entity.HasKey(e => e.IdProductServicePriceRange);
+
+            entity.Property(e => e.IdProductServicePriceRange)
+                .HasColumnName("id_product_service_price_range")
+                .ValueGeneratedOnAdd();
+
+            entity.Property(e => e.IdProductService)
+                .HasColumnName("id_product_service");
+
+            entity.Property(e => e.IdShop)
+                .HasColumnName("id_shop");
+
+            entity.Property(e => e.IdCurrency)
+                .HasColumnName("id_currency");
+
+            entity.Property(e => e.PriceFrom)
+                .HasColumnName("price_from")
+                .HasPrecision(20, 6);
+
+            entity.Property(e => e.PriceTo)
+                .HasColumnName("price_to")
+                .HasPrecision(20, 6);
+
+            entity.Property(e => e.ServicePrice)
+                .HasColumnName("service_price")
+                .HasPrecision(20, 6);
+
+            entity.Property(e => e.Active)
+                .HasColumnName("active");
+
+            entity.Property(e => e.DateAdd)
+                .HasColumnName("date_add");
+
+            entity.Property(e => e.DateUpd)
+                .HasColumnName("date_upd");
+
+            entity.HasIndex(e => new
+            {
+                e.IdProductService,
+                e.IdShop,
+                e.IdCurrency,
+                e.PriceFrom
+            })
+            .IsUnique()
+            .HasDatabaseName("ux_service_price_range");
+
+            entity.HasOne(e => e.ProductServiceShop);
+
+            entity.HasOne(e => e.Currency)
+                .WithMany()
+                .HasForeignKey(e => e.IdCurrency)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("fk_price_range_currency");
+        });
+    }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -5351,6 +6008,15 @@ public partial class EshopContext : DbContext
                 entity.Property(e => e.Sign)
                     .HasDefaultValue((short)1)
                     .HasColumnName("sign");
+                entity.Property(e=>e.IdStockTransferShipmentDetail)
+                    .HasDefaultValueSql("(NULL)")
+                    .HasColumnName("id_stock_transfer_shipment_detail");
+                entity.Property(e => e.IdStockTransferReceiptDetail)
+                   .HasDefaultValueSql("(NULL)")
+                   .HasColumnName("id_stock_transfer_receipt_detail");
+                entity.Property(e => e.IdStockReservation)
+                   .HasDefaultValueSql("(NULL)")
+                   .HasColumnName("id_stock_reservation");
             });
 
             modelBuilder.Entity<EshopStockMvtReason>(entity =>
@@ -6153,6 +6819,8 @@ public partial class EshopContext : DbContext
                 entity.Property(e => e.IdShop).HasColumnName("id_shop");
             });
 
+            ConfigureStockTransfers(modelBuilder);
+            ConfigureProductServices(modelBuilder);
             OnModelCreatingPartial(modelBuilder);
         }
     }

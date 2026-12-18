@@ -111,7 +111,7 @@
 
         var cancellationToken =
                     _loadCancellationTokenSource.Token;
-        products = await ProductService.GetAllProducts(cancellationToken);
+        products = await ProductService.GetAllProducts(ShopContextService.Context.ShopId, cancellationToken);
         int test = 0;
     }
     private void OpenProduct(Product product)

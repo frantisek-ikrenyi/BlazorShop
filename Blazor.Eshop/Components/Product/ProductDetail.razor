@@ -1,17 +1,19 @@
 ﻿@page "/product/{ProductId:long}"
 @using System.Globalization
-@using Microsoft.Extensions.Localization
+@using Blazor.Eshop.Shared
 @using Blazor.Shop.Model.LogicalEntities
+@using Blazor.Shop.Services.Interfaces.Language
 @using Blazor.Shop.Services.Interfaces.Product
 @using Microsoft.AspNetCore.Components
+@using Microsoft.Extensions.Localization
 @using Microsoft.Extensions.Logging
-@using Blazor.Shop.Services.Interfaces.Language
 @using MudBlazor
 @implements IDisposable
 @inject IProductService ProductService
 @inject ILanguageService LanguageService
 @inject ILogger<ProductDetail> Logger
 @inject IStringLocalizer<Messages> L
+@inject ShopContextService ShopContextService
 
 <PageTitle>@ProductName</PageTitle>
 
@@ -167,7 +169,7 @@
 
     // Raw catalogue price, with no currency conversion or pricing-rule evaluation.
     private string FormattedPrice =>
-        $"{CurrencyCode} {_product?.EshopProduct?.Price.ToString("N2", CultureInfo.CurrentCulture)}";
+        $"{CurrencyCode} {_product?.ShopPrice.ToString("N2", CultureInfo.CurrentCulture)}";
 
     List<ProductTab> pTabs { get; set; }
     protected override Task OnParametersSetAsync() => LoadAsync();
@@ -199,7 +201,7 @@
             if (productId <= 0)
                 return;
 
-            var product = await ProductService.GetProductAsync(productId, request.Token);
+            var product = await ProductService.GetProductAsync(productId, ShopContextService.Context.ShopId, request.Token);
             pTabs = product.productTabs;
             if (!_disposed && !request.IsCancellationRequested && ReferenceEquals(_request, request))
                 _product = product;

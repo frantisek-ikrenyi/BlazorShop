@@ -65,6 +65,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Folder Include="Components\Store\" />
     <Folder Include="wwwroot\CategoryImages\" />
     <Folder Include="wwwroot\ProductImages\" />
   </ItemGroup>

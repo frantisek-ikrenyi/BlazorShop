@@ -1,5 +1,6 @@
 ﻿using Blazor.Shop.Model.Db.Models;
 using Blazor.Shop.Model.LogicalEntities;
+using Blazor.Shop.Services.Interfaces.PriceCalculation;
 using Blazor.Shop.Services.Interfaces.Product;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Internal;
@@ -8,6 +9,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Linq.Expressions;
 using System.Text;
+using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using static System.Net.Mime.MediaTypeNames;
 
@@ -23,7 +25,7 @@ namespace Blazor.Shop.Services.Services.Product
             _contextFactory = contextFactory;
         }
 
-        public async Task<List<Blazor.Shop.Model.LogicalEntities.Product>> GetProductsForCategory(long categoryId, CancellationToken ct)
+        public async Task<List<Blazor.Shop.Model.LogicalEntities.Product>> GetProductsForCategory(long categoryId, long shopId, CancellationToken ct)
         {
             await using var _db = await _contextFactory.CreateDbContextAsync(ct);
             var result = new List<Blazor.Shop.Model.LogicalEntities.Product>();
@@ -38,7 +40,7 @@ namespace Blazor.Shop.Services.Services.Product
             var allTabLangs = await _db.EshopProductTabLangs.Where(x => allTabs.Select(t=>t.Id).Contains(x.TabId)).ToListAsync(ct);
             var eshopProductLangs = await _db.EshopProductLangs.Where(t=> prodIds.Contains(t.IdProduct)).ToListAsync(ct);
             var eshopProductAttachments = await _db.EshopProductAttachments.Where(t => prodIds.Contains(t.IdProduct)).ToListAsync(ct);
-            var eshopProductShops = await _db.EshopProductShops.Where(t => prodIds.Contains(t.IdProduct)).ToListAsync(ct);
+            var eshopProductShops = await _db.EshopProductShops.Where(t => t.IdShop == shopId && prodIds.Contains(t.IdProduct)).ToListAsync(ct);
             var eshopProductSuppliers = await _db.EshopProductSuppliers.Where(t => prodIds.Contains(t.IdProduct)).ToListAsync(ct);
             var eshopProductTags = await _db.EshopProductTags.Where(t => prodIds.Contains(t.IdProduct)).ToListAsync(ct);
             var eshopProductSale = await _db.EshopProductSales.Where(t => prodIds.Contains(t.IdProduct)).ToListAsync(ct);
@@ -46,6 +48,11 @@ namespace Blazor.Shop.Services.Services.Product
             var eshopProductCountryTax = await _db.EshopProductCountryTaxes.Where(t => prodIds.Contains(t.IdProduct)).ToListAsync(ct); 
             var eshopProductDownload = await _db.EshopProductDownloads.Where(t => prodIds.Contains(t.IdProduct)).ToListAsync(ct);
             var eshopProductGroupReductionCache = await _db.EshopProductGroupReductionCaches.Where(t => prodIds.Contains(t.IdProduct)).ToListAsync(ct);
+            var specialActionProducts = await _db.EshopSpecificPrices.AsNoTracking().Where(t=> prodIds.Contains(t.IdProduct)).ToListAsync(ct);
+            var currencyDefault = await _db.EshopCurrencyShops.FirstOrDefaultAsync(t => t.ConversionRate == 1 && t.IdShop == shopId).ConfigureAwait(false);
+
+            var idCountryDefaultConfigration = await _db.EshopConfigurations.FirstOrDefaultAsync(t => t.IdShop == shopId && t.Name == "PS_COUNTRY_DEFAULT").ConfigureAwait(false);
+
 
             foreach (var p in prods)
             {
@@ -72,6 +79,26 @@ namespace Blazor.Shop.Services.Services.Product
                     pTabs.Add(pTab);
                 }
                 long id = p.IdProduct;
+
+                DateTime now = DateTime.UtcNow;
+                DateTime dtNoValue = DateTime.Parse("0000-00-00 00:00:00");
+                var candidates = specialActionProducts.Where(x =>
+                            x.IdProduct == p.IdProduct &&
+                            (x.IdShop == 0 ||
+                             x.IdShop == shopId) &&
+                            (x.IdCurrency == 0 ||
+                             x.IdCurrency == currencyDefault.IdCurrency) &&
+                            (x.IdCountry == 0 ||
+                             x.IdCountry.ToString() == idCountryDefaultConfigration.Value) &&
+                            x.IdGroup == 0 ||
+                            x.IdCustomer == 0 ||
+                            (x.From == dtNoValue || x.From <= now) &&
+                            (x.To == dtNoValue || x.To >= now))
+                        .ToList();
+               
+                var shopPrice = IPriceCalculationForProduct.CalculatePrice(p, candidates);
+
+
                 var aggregate = new Blazor.Shop.Model.LogicalEntities.Product
                 {
                     EshopProduct = p,
@@ -95,14 +122,15 @@ namespace Blazor.Shop.Services.Services.Product
                     .Where(x => x.IdProduct == id).ToList(),
                     eshopProductGroupReductionCache = eshopProductGroupReductionCache
                     .Where(x => x.IdProduct == id).ToList(),
-                    productTabs = pTabs
+                    productTabs = pTabs,
+                    ShopPrice = shopPrice
                 };
                 result.Add(aggregate);
             }
             return result;
         }
 
-        public async Task<List<Blazor.Shop.Model.LogicalEntities.Product>> GetAllProducts(CancellationToken ct)
+        public async Task<List<Blazor.Shop.Model.LogicalEntities.Product>> GetAllProducts(long shopId, CancellationToken ct)
         {
             await using var _db = await _contextFactory.CreateDbContextAsync(ct);
             var result = new List<Blazor.Shop.Model.LogicalEntities.Product>();
@@ -110,7 +138,7 @@ namespace Blazor.Shop.Services.Services.Product
             if (prods == null) return new List<Model.LogicalEntities.Product>();
             var eshopProductLangs = await _db.EshopProductLangs.ToListAsync(ct);
             var eshopProductAttachments = await _db.EshopProductAttachments.ToListAsync(ct);
-            var eshopProductShops = await _db.EshopProductShops.ToListAsync(ct);
+            var eshopProductShops = await _db.EshopProductShops.Where(t=>t.IdShop == shopId).ToListAsync(ct);
             var eshopProductSuppliers = await _db.EshopProductSuppliers.ToListAsync(ct);
             var eshopProductTags = await _db.EshopProductTags.ToListAsync(ct);
             var eshopProductSale = await _db.EshopProductSales.ToListAsync(ct);
@@ -125,6 +153,12 @@ namespace Blazor.Shop.Services.Services.Product
                        .ToListAsync(ct);
             var allTabs = await _db.EshopProductsProductTabs.Where(t => t.IdProduct != null && prodIds.Contains(t.IdProduct.Value)).ToListAsync(ct); ;
             var allTabLangs = await _db.EshopProductTabLangs.Where(x => allTabs.Select(t => t.Id).Contains(x.TabId)).ToListAsync(ct);
+
+            var specialActionProducts = await _db.EshopSpecificPrices.AsNoTracking().Where(t => prodIds.Contains(t.IdProduct)).ToListAsync(ct);
+            var currencyDefault = await _db.EshopCurrencyShops.FirstOrDefaultAsync(t => t.ConversionRate == 1 && t.IdShop == shopId).ConfigureAwait(false);
+
+            var idCountryDefaultConfigration = await _db.EshopConfigurations.FirstOrDefaultAsync(t => t.IdShop == shopId && t.Name == "PS_COUNTRY_DEFAULT").ConfigureAwait(false);
+
 
             foreach (var p in prods)
             {
@@ -158,6 +192,26 @@ namespace Blazor.Shop.Services.Services.Product
                     pTabs.Add(pTab);
                 }
                 long id = p.IdProduct;
+
+
+                DateTime now = DateTime.UtcNow;
+                DateTime dtNoValue = DateTime.Parse("0000-00-00 00:00:00");
+                var candidates = specialActionProducts.Where(x =>
+                            x.IdProduct == p.IdProduct &&
+                            (x.IdShop == 0 ||
+                             x.IdShop == shopId) &&
+                            (x.IdCurrency == 0 ||
+                             x.IdCurrency == currencyDefault.IdCurrency) &&
+                            (x.IdCountry == 0 ||
+                             x.IdCountry.ToString() == idCountryDefaultConfigration.Value) &&
+                            x.IdGroup == 0 ||
+                            x.IdCustomer == 0 ||
+                            (x.From == dtNoValue || x.From <= now) &&
+                            (x.To == dtNoValue || x.To >= now))
+                        .ToList();
+
+                var shopPrice = IPriceCalculationForProduct.CalculatePrice(p, candidates);
+
                 var aggregate = new Blazor.Shop.Model.LogicalEntities.Product
                 {
                     EshopProduct = p,
@@ -181,13 +235,14 @@ namespace Blazor.Shop.Services.Services.Product
                     .Where(x => x.IdProduct == id).ToList(),
                     eshopProductGroupReductionCache = eshopProductGroupReductionCache
                     .Where(x => x.IdProduct == id).ToList(),
-                    productTabs = pTabs
+                    productTabs = pTabs,
+                    ShopPrice = shopPrice
                 };
                 result.Add(aggregate);
             }
             return result;
         }
-        public async Task<Blazor.Shop.Model.LogicalEntities.Product?> GetProductAsync(long id, CancellationToken ct)
+        public async Task<Blazor.Shop.Model.LogicalEntities.Product?> GetProductAsync(long id, long shopId, CancellationToken ct)
         {
             await using var _db = await _contextFactory.CreateDbContextAsync(ct);
             var prod = _db.EshopProducts.FirstOrDefault(x => x.IdProduct == id);
@@ -210,6 +265,12 @@ namespace Blazor.Shop.Services.Services.Product
             var allTabs = await _db.EshopProductsProductTabs.Where(t => t.IdProduct == prod.IdProduct).ToListAsync(ct); ;
             var allTabLangs = await _db.EshopProductTabLangs.Where(x => allTabs.Select(t => t.Id).Contains(x.TabId)).ToListAsync(ct);
 
+            var specialActionProducts = await _db.EshopSpecificPrices.AsNoTracking().Where(t => t.IdProduct == id).ToListAsync(ct);
+            var currencyDefault = await _db.EshopCurrencyShops.FirstOrDefaultAsync(t => t.ConversionRate == 1 && t.IdShop == shopId).ConfigureAwait(false);
+
+            var idCountryDefaultConfigration = await _db.EshopConfigurations.FirstOrDefaultAsync(t => t.IdShop == shopId && t.Name == "PS_COUNTRY_DEFAULT").ConfigureAwait(false);
+
+
             var countImages = allImages.Count();
             List<ProductImage> productImages = new List<ProductImage>();
             for (int i = 0; i < countImages; i++)
@@ -227,6 +288,24 @@ namespace Blazor.Shop.Services.Services.Product
                 pTab.productTabLangs = await _db.EshopProductTabLangs.Where(t => t.TabId == tab.Id).ToListAsync(ct);
                 pTabs.Add(pTab);
             }
+
+            DateTime now = DateTime.UtcNow;
+            DateTime dtNoValue = DateTime.Parse("0000-00-00 00:00:00");
+            var candidates = specialActionProducts.Where(x =>
+                        x.IdProduct == id &&
+                        (x.IdShop == 0 ||
+                         x.IdShop == shopId) &&
+                        (x.IdCurrency == 0 ||
+                         x.IdCurrency == currencyDefault.IdCurrency) &&
+                        (x.IdCountry == 0 ||
+                         x.IdCountry.ToString() == idCountryDefaultConfigration.Value) &&
+                        x.IdGroup == 0 ||
+                        x.IdCustomer == 0 ||
+                        (x.From == dtNoValue || x.From <= now) &&
+                        (x.To == dtNoValue || x.To >= now))
+                    .ToList();
+
+            var shopPrice = IPriceCalculationForProduct.CalculatePrice(prod, candidates);
 
 
             var aggregate = new Blazor.Shop.Model.LogicalEntities.Product
@@ -252,7 +331,8 @@ namespace Blazor.Shop.Services.Services.Product
                     .Where(x => x.IdProduct == id).ToList(),
                 eshopProductGroupReductionCache = eshopProductGroupReductionCache
                     .Where(x => x.IdProduct == id).ToList(),
-                productTabs = pTabs
+                productTabs = pTabs,
+                ShopPrice = shopPrice
             };
 
             return aggregate;

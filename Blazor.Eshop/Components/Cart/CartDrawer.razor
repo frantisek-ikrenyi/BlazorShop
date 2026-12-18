@@ -1,0 +1,18 @@
+﻿@namespace Blazor.Eshop.Components.CartUi
+@using System.Globalization
+@using Blazor.Eshop.Shared
+@using Blazor.Shop.Model.Db.Models
+@using Blazor.Shop.Services.Interfaces.Cart
+@using Blazor.Shop.Services.Interfaces.Product
+@using Microsoft.AspNetCore.Components
+@using Microsoft.Extensions.Logging
+@using MudBlazor
+@typeparam TKey where TKey : notnull
+
+@using ShopCart = Blazor.Shop.Model.LogicalEntities.Cart
+
+@inject ShopContextService ShopContextService
+@inject ICartService CartService
+@inject IProductService ProductService
+
+@inject ILogger<CartDrawer<TKey>> Logger

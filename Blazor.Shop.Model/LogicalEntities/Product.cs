@@ -25,6 +25,8 @@ namespace Blazor.Shop.Model.LogicalEntities
 
         public List<ProductTab> productTabs { get; set; }
         public bool Edited { get; set; }
+
+        public decimal ShopPrice { get; set; }
     }
 
     public class ProductTab
