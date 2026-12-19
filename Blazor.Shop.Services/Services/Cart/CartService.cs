@@ -624,7 +624,7 @@ namespace Blazor.Shop.Services.Services.Cart
             var eshopCartServices = await db.EshopCartProductServices.Where(t => t.IdCart == cart.CartInfo.IdCart).ToListAsync().ConfigureAwait(false);
             var svcShop = await db.EshopProductServiceShops.Where(t=>svcProducts.Contains(t.IdProductService)).ToListAsync().ConfigureAwait(false);
             var ranges = await db.EshopProductServicePriceRanges.Where(t=> svcProducts.Contains(t.IdProductService)).ToListAsync().ConfigureAwait(false);
-            var taxRulesGroups = await db.EshopTaxRulesGroups.Where(t => svcShop.Select(s => (int)s.IdTaxRulesGroup).Contains(t.IdTaxRulesGroup)).ToListAsync().ConfigureAwait(false);
+            var taxRulesGroups = await db.EshopTaxRulesGroups.Where(t => t.Active == 1).ToListAsync().ConfigureAwait(false);
             var taxRules = await db.EshopTaxRules.Where(t=>taxRulesGroups.Select(s=>s.IdTaxRulesGroup).Contains(t.IdTaxRulesGroup)).ToListAsync().ConfigureAwait(false);    
             var taxes = await db.EshopTaxes.Where(t=>taxRules.Select(s=>(long)s.IdTax).Contains(t.IdTax)).ToListAsync().ConfigureAwait(false);
             var currencyDefault = await db.EshopCurrencyShops.FirstOrDefaultAsync(t => t.ConversionRate == 1 && t.IdShop == cart.CartInfo.IdShop).ConfigureAwait(false);
@@ -801,7 +801,7 @@ namespace Blazor.Shop.Services.Services.Cart
             var eshopCartServices = await db.EshopCartProductServices.Where(t => t.IdCart == cart.CartInfo.IdCart).ToListAsync().ConfigureAwait(false);
             var svcShop = await db.EshopProductServiceShops.Where(t => svcProducts.Contains(t.IdProductService)).ToListAsync().ConfigureAwait(false);
             var ranges = await db.EshopProductServicePriceRanges.Where(t => svcProducts.Contains(t.IdProductService)).ToListAsync().ConfigureAwait(false);
-            var taxRulesGroups = await db.EshopTaxRulesGroups.Where(t => svcShop.Select(s => (int)s.IdTaxRulesGroup).Contains(t.IdTaxRulesGroup)).ToListAsync().ConfigureAwait(false);
+            var taxRulesGroups = await db.EshopTaxRulesGroups.Where(t => t.Active == 1).ToListAsync().ConfigureAwait(false);
             var taxRules = await db.EshopTaxRules.Where(t => taxRulesGroups.Select(s => s.IdTaxRulesGroup).Contains(t.IdTaxRulesGroup)).ToListAsync().ConfigureAwait(false);
             var taxes = await db.EshopTaxes.Where(t => taxRules.Select(s => (long)s.IdTax).Contains(t.IdTax)).ToListAsync().ConfigureAwait(false);
             var currencyDefault = await db.EshopCurrencyShops.FirstOrDefaultAsync(t => t.ConversionRate == 1 && t.IdShop == cart.CartInfo.IdShop).ConfigureAwait(false);
@@ -848,12 +848,6 @@ namespace Blazor.Shop.Services.Services.Cart
                 }
 
                 newProd.ProductNames = new Dictionary<string, string>();
-                if(prodInfo != null)
-                {
-                    var prices = IPriceCalculationForProduct.CalculatePricesForProduct(prodInfo, shopId, currencyDefault.IdCurrency, idCountryDefaultConfigration.Value, lstSpecific);
-                    newProd.UnitPrice = prices.Item2;
-                    newProd.ProductUnitPrice= prices.Item1;
-                }
                 newProd.ImageUrl = await GetImageUrl(db, productId).ConfigureAwait(false);
 
                 #region Services Handling
@@ -975,6 +969,7 @@ namespace Blazor.Shop.Services.Services.Cart
             var langs = await db.EshopLangs.ToListAsync();
             var prodsData = await db.Set<EshopProduct>().AsNoTracking().Where(t => prodIds.Contains(t.IdProduct)).ToListAsync().ConfigureAwait(false);
 
+            
             var stocks = await db.EshopStocks.Where(t => prodIds.Contains(t.IdProduct)).ToListAsync();
             var stockAvailable = await db.EshopStockAvailables.Where(t => prodIds.Contains(t.IdProduct)).ToListAsync().ConfigureAwait(false);
 
@@ -991,7 +986,7 @@ namespace Blazor.Shop.Services.Services.Cart
             var eshopCartServices = await db.EshopCartProductServices.Where(t => t.IdCart == eshopCart.IdCart).ToListAsync().ConfigureAwait(false);
             var svcShop = await db.EshopProductServiceShops.Where(t => svcProducts.Contains(t.IdProductService)).ToListAsync().ConfigureAwait(false);
             var ranges = await db.EshopProductServicePriceRanges.Where(t => svcProducts.Contains(t.IdProductService)).ToListAsync().ConfigureAwait(false);
-            var taxRulesGroups = await db.EshopTaxRulesGroups.Where(t => svcShop.Select(s => (int)s.IdTaxRulesGroup).Contains(t.IdTaxRulesGroup)).ToListAsync().ConfigureAwait(false);
+            var taxRulesGroups = await db.EshopTaxRulesGroups.Where(t => t.Active == 1).ToListAsync().ConfigureAwait(false);
             var taxRules = await db.EshopTaxRules.Where(t => taxRulesGroups.Select(s => s.IdTaxRulesGroup).Contains(t.IdTaxRulesGroup)).ToListAsync().ConfigureAwait(false);
             var taxes = await db.EshopTaxes.Where(t => taxRules.Select(s => (long)s.IdTax).Contains(t.IdTax)).ToListAsync().ConfigureAwait(false);
             var currencyDefault = await db.EshopCurrencyShops.FirstOrDefaultAsync(t => t.ConversionRate == 1 && t.IdShop == eshopCart.IdShop).ConfigureAwait(false);
@@ -1031,7 +1026,7 @@ namespace Blazor.Shop.Services.Services.Cart
                 cProd.Item = prod;
                 cProd.ProductNames = new Dictionary<string, string>();
                 var langNames = productNames.Where(t=>t.IdProduct == prod.IdProduct).ToList();
-
+                
                 cProd.ImageUrl = await GetImageUrl(db, prod.IdProduct);
                 var prodInfo = prodsData.FirstOrDefault(t => t.IdProduct == prod.IdProduct);
 
@@ -1040,6 +1035,9 @@ namespace Blazor.Shop.Services.Services.Cart
                     var prices = IPriceCalculationForProduct.CalculatePricesForProduct(prodInfo, shopId, currencyDefault.IdCurrency, idCountryDefaultConfigration.Value, lstSpecific);
                     cProd.UnitPrice = prices.Item1;
                     cProd.ProductUnitPrice = prices.Item2;
+                    var prodGroup = taxRulesGroups.FirstOrDefault(t => t.IdTaxRulesGroup == prodInfo.IdTaxRulesGroup);
+                    var ruleProdTax = taxRules.FirstOrDefault(t => t.IdTaxRulesGroup == prodInfo.IdTaxRulesGroup && t.IdCountry.ToString() == idCountryDefaultConfigration.Value);
+                    cProd.Tax = taxes.FirstOrDefault(t => t.IdTax == ruleProdTax.IdTax && t.Active == 1);
                 }
 
                 #region Services Handling
@@ -1050,7 +1048,7 @@ namespace Blazor.Shop.Services.Services.Cart
                     var shopSvcItem = svcShop.FirstOrDefault(t => t.IdProductService == svcAvail.IdProductService);
 
                     var taxRule = taxRules.FirstOrDefault(t => t.IdTaxRulesGroup == shopSvcItem?.IdTaxRulesGroup && t.IdCountry.ToString() == idCountryDefaultConfigration?.Value);
-                    var tax = taxes.FirstOrDefault(t => t.IdTax == taxRule?.IdTax);
+                    var tax = taxes.FirstOrDefault(t => t.IdTax == taxRule?.IdTax && t.Active == 1);
                     var prices = await GetPricesForServiceForProduct(svcAvail, svcShop.FirstOrDefault(t => t.IdProductService == svcAvail.IdProductService && t.IdShop == eshopCart.IdShop),
                         ranges, prodInfo, tax, currencyDefault.IdCurrency).ConfigureAwait(false);
 
@@ -1123,10 +1121,6 @@ namespace Blazor.Shop.Services.Services.Cart
                 }
                 #endregion
 
-                if (prodInfo != null)
-                {
-                    cProd.UnitPrice = prodInfo.UnitPrice;
-                }
                 foreach (var langName in langNames)
                 {
                     var language = langs.FirstOrDefault(r => r.IdLang == langName.IdLang);

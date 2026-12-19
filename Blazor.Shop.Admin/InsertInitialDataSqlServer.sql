@@ -1018,7 +1018,7 @@ SET IDENTITY_INSERT eshop.eshop_lang OFF;
 
 SET IDENTITY_INSERT eshop.eshop_shop ON;
 
-INSERT INTO eshop.eshop_shop ("id_shop", "id_shop_group", "name", "color", "id_category", "theme_name", "active", "deleted") VALUES (1, 1, 'BioHealingLight', '', 1, 'classic', 1, 0);
+INSERT INTO eshop.eshop_shop ("id_shop", "id_shop_group", "name", "color", "id_category", "theme_name", "active", "deleted") VALUES (1, 1, 'BlazorShop', '', 1, 'classic', 1, 0);
 
 SET IDENTITY_INSERT eshop.eshop_shop OFF;
 

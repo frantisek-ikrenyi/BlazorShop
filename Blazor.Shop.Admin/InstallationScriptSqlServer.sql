@@ -1,0 +1,75 @@
+﻿INSERT INTO [eshop].[eshop_configuration]
+           ([id_shop_group]
+           ,[id_shop]
+           ,[name]
+           ,[value]
+           ,[date_add]
+           ,[date_upd])
+     VALUES
+           (1
+           ,1
+           ,'PS_LANG_DEFAULT'
+           ,'1'
+           ,GETDATE()
+           ,GETDATE())
+GO
+INSERT INTO [eshop].[eshop_configuration]
+           ([id_shop_group]
+           ,[id_shop]
+           ,[name]
+           ,[value]
+           ,[date_add]
+           ,[date_upd])
+     VALUES
+           (1
+           ,1
+           ,'PS_CARRIER_DEFAULT'
+           ,'1'
+           ,GETDATE()
+           ,GETDATE())
+GO
+INSERT INTO [eshop].[eshop_configuration]
+           ([id_shop_group]
+           ,[id_shop]
+           ,[name]
+           ,[value]
+           ,[date_add]
+           ,[date_upd])
+     VALUES
+           (1
+           ,1
+           ,'PS_COUNTRY_DEFAULT'
+           ,'1'
+           ,GETDATE()
+           ,GETDATE())
+GO
+INSERT INTO [eshop].[eshop_configuration]
+           ([id_shop_group]
+           ,[id_shop]
+           ,[name]
+           ,[value]
+           ,[date_add]
+           ,[date_upd])
+     VALUES
+           (1
+           ,1
+           ,'PS_SHIPPING_FREE_WEIGHT'
+           ,'0'
+           ,GETDATE()
+           ,GETDATE())
+
+           GO
+INSERT INTO [eshop].[eshop_configuration]
+           ([id_shop_group]
+           ,[id_shop]
+           ,[name]
+           ,[value]
+           ,[date_add]
+           ,[date_upd])
+     VALUES
+           (1
+           ,1
+           ,'PS_SHIPPING_FREE_PRICE'
+           ,'0'
+           ,GETDATE()
+           ,GETDATE())

@@ -15,6 +15,8 @@ namespace Blazor.Eshop.Shared
         {
             _storage = storage;
             _context = context;
+            _context.context = new ShopContext();
+            _context.context.Language = "gb";
         }
 
         public EshopContextInfo Context => _context;
@@ -29,7 +31,7 @@ namespace Blazor.Eshop.Shared
             var language = await _storage.GetAsync<string>("language");
             var currency = await _storage.GetAsync<string>("currency");
 
-            _context.context = new ShopContext();
+            
             if (sessionId.Success)
                 _context.context.SessionId = Guid.Parse(sessionId.Value);
 

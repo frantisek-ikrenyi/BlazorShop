@@ -1,9 +1,11 @@
-﻿@using Microsoft.AspNetCore.Localization
+﻿@using System.Globalization
+@using Blazor.Eshop.Shared
+@using Microsoft.AspNetCore.Localization
 @using Microsoft.Extensions.Localization
-@using System.Globalization
 @inject IStringLocalizer<Messages> L
 @inject IHttpContextAccessor HttpContextAccessor
 @inject NavigationManager Navigation
+@inject ShopContextService Context
 
     <MudSelect T="string"
                Label="@L["LanguageSelect"]"
@@ -34,17 +36,25 @@
     [Parameter]
     public List<Shop.Model.LogicalEntities.Language> Langs { get; set; } = new();
 
-    private string SelectedLanguage = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName.ToLower();
+    private string SelectedLanguage;
+
+    protected override async Task OnInitializedAsync()
+    {
+        SelectedLanguage = Context.Context.context.Language;
+    }
 
     private async Task SelectLanguage(string code)
     {
         SelectedLanguage = code;
         var langCode = Langs.FirstOrDefault(t => t.Lang.IsoCode.ToLower() == code.ToLower());
         string culture = code;
+        var fullCode = code;
         if(langCode != null)
         {
-            code = langCode.Lang.Locale;
+            code = langCode.Lang.IsoCode;
+            fullCode = langCode.Lang.Locale;
         }
+        await Context.SetLanguageAsync(code);
         var redirectUri = Navigation.ToBaseRelativePath(Navigation.Uri);
 
         if (string.IsNullOrWhiteSpace(redirectUri))
@@ -54,7 +64,7 @@
             redirectUri = "/" + redirectUri;
 
         Navigation.NavigateTo(
-            $"/set-culture?culture={code}&redirectUri={Uri.EscapeDataString(redirectUri)}",
+            $"/set-culture?culture={fullCode}&redirectUri={Uri.EscapeDataString(redirectUri)}",
             forceLoad: true);
     }
 

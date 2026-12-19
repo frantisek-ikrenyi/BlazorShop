@@ -58,7 +58,7 @@
         </MudPaper>
     </MudContainer>
 </MudMainContent>
-}
+
 @code {
     public int ShopId = 1;
     public string Language = "gb";
@@ -91,7 +91,7 @@
 
 
         ShopId = ShopContextService.Context.ShopId;
-        Language = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName.ToLower();
+        Language =  ShopContextService.Context.context.Language.ToLower();
 
         if (Language is null)
         {

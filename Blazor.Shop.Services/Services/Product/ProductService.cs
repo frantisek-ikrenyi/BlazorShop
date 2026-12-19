@@ -81,7 +81,7 @@ namespace Blazor.Shop.Services.Services.Product
                 long id = p.IdProduct;
 
                 DateTime now = DateTime.UtcNow;
-                DateTime dtNoValue = DateTime.Parse("0000-00-00 00:00:00");
+                DateTime dtNoValue = DateTime.MinValue;
                 var candidates = specialActionProducts.Where(x =>
                             x.IdProduct == p.IdProduct &&
                             (x.IdShop == 0 ||
@@ -195,7 +195,7 @@ namespace Blazor.Shop.Services.Services.Product
 
 
                 DateTime now = DateTime.UtcNow;
-                DateTime dtNoValue = DateTime.Parse("0000-00-00 00:00:00");
+                DateTime dtNoValue = DateTime.MinValue;
                 var candidates = specialActionProducts.Where(x =>
                             x.IdProduct == p.IdProduct &&
                             (x.IdShop == 0 ||
@@ -290,7 +290,7 @@ namespace Blazor.Shop.Services.Services.Product
             }
 
             DateTime now = DateTime.UtcNow;
-            DateTime dtNoValue = DateTime.Parse("0000-00-00 00:00:00");
+            DateTime dtNoValue = DateTime.MinValue;
             var candidates = specialActionProducts.Where(x =>
                         x.IdProduct == id &&
                         (x.IdShop == 0 ||

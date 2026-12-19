@@ -108,7 +108,7 @@
 
     public required ICategoryService _catService;
 
-    private string SelectedLanguage = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName.ToLower();
+    private string SelectedLanguage = "gb";
     private Language langChosen = null;
 
     public required ILanguageService _langService;
@@ -153,9 +153,6 @@
 
     protected override async Task OnInitializedAsync()
     {
-        CultureInfo.CurrentCulture = new CultureInfo("sk");
-        CultureInfo.CurrentUICulture = new CultureInfo("sk");
-
         CartCount.Changed += OnCartCountChanged;
 
         var langs = await _languageService.GetLanguages().ConfigureAwait(false);

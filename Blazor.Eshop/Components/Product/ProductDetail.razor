@@ -177,10 +177,15 @@
     private async Task LoadAsync()
     {
         _request?.Cancel();
-        Language = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName.ToLower();
+        Language =  ShopContextService.Context.context.Language.ToLower(); ;
         languages = (await LanguageService.GetLanguages()).ToList();
 
-          if (Language is null)
+        if (Language is null)
+        {
+            Language = "gb";
+        }
+
+        if (Language == "en")
         {
             Language = "gb";
         }

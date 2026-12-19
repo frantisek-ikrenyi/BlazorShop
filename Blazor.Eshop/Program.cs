@@ -101,13 +101,13 @@ var supportedCultures = new[]
 {
     new CultureInfo("sk"),
     new CultureInfo("cs"),
-    new CultureInfo("gb"),
+    new CultureInfo("en-GB"),
     new CultureInfo("de")
 };
 
 var localizationOptions = new RequestLocalizationOptions
 {
-    DefaultRequestCulture = new RequestCulture("sk"),
+    DefaultRequestCulture = new RequestCulture("en-GB"),
     SupportedCultures = supportedCultures,
     SupportedUICultures = supportedCultures,
     RequestCultureProviders = new List<IRequestCultureProvider>

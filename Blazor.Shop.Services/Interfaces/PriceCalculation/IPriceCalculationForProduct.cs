@@ -10,7 +10,7 @@ namespace Blazor.Shop.Services.Interfaces.PriceCalculation
     {
         public static decimal CalculatePrice(EshopProduct product, List<EshopSpecificPrice> specificPrices)
         {
-            decimal price = product.UnitPrice;
+            decimal price = product.Price;
             var specificPrice = specificPrices.OrderBy(t => t.Price).FirstOrDefault();
             if (specificPrice != null)
             {
@@ -22,7 +22,7 @@ namespace Blazor.Shop.Services.Interfaces.PriceCalculation
         public static Tuple<decimal,decimal> CalculatePricesForProduct(EshopProduct p, long shopId, long idCurrency, string idCountry, List<EshopSpecificPrice> allData)
         {
             DateTime now = DateTime.UtcNow;
-            DateTime dtNoValue = DateTime.Parse("0000-00-00 00:00:00");
+            DateTime dtNoValue = DateTime.MinValue;
             var candidates = allData.Where(x =>
                         x.IdProduct == p.IdProduct &&
                         (x.IdShop == 0 ||
@@ -36,8 +36,8 @@ namespace Blazor.Shop.Services.Interfaces.PriceCalculation
                         (x.From == dtNoValue || x.From <= now) &&
                         (x.To == dtNoValue || x.To >= now))
                     .ToList();
-            decimal normalPrice = p.UnitPrice; 
-            decimal dicountedPrice = p.UnitPrice;
+            decimal normalPrice = p.Price; 
+            decimal dicountedPrice = p.Price;
             var specificPrice = candidates.OrderBy(t => t.Price).FirstOrDefault();
             if (specificPrice != null)
             {

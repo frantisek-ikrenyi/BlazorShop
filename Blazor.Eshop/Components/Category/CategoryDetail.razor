@@ -106,13 +106,16 @@
         category = await CategoryService.GetCategory((long)Int32.Parse(category_id));
         languages = (await LanguageService.GetLanguages().ConfigureAwait(false)).ToList();
 
-        Language = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName.ToLower();
+        Language = ShopContextService.Context.context.Language.ToLower();
 
         if (Language is null)
         {
             Language = "gb";
         }
-
+        if (Language == "en")
+        {
+            Language = "gb";
+        }
         _loadCancellationTokenSource?.Cancel();
         _loadCancellationTokenSource?.Dispose();
         _loadCancellationTokenSource = new CancellationTokenSource();
