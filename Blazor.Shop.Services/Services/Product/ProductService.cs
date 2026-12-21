@@ -50,6 +50,9 @@ namespace Blazor.Shop.Services.Services.Product
             var eshopProductGroupReductionCache = await _db.EshopProductGroupReductionCaches.Where(t => prodIds.Contains(t.IdProduct)).ToListAsync(ct);
             var specialActionProducts = await _db.EshopSpecificPrices.AsNoTracking().Where(t=> prodIds.Contains(t.IdProduct)).ToListAsync(ct);
             var currencyDefault = await _db.EshopCurrencyShops.FirstOrDefaultAsync(t => t.ConversionRate == 1 && t.IdShop == shopId).ConfigureAwait(false);
+            var taxRulesGroups = await _db.EshopTaxRulesGroups.Where(t => t.Active == 1).ToListAsync(ct).ConfigureAwait(false);
+            var taxRules = await _db.EshopTaxRules.Where(t => taxRulesGroups.Select(s => s.IdTaxRulesGroup).Contains(t.IdTaxRulesGroup)).ToListAsync(ct).ConfigureAwait(false);
+            var taxes = await _db.EshopTaxes.Where(t => taxRules.Select(s => (long)s.IdTax).Contains(t.IdTax)).ToListAsync(ct).ConfigureAwait(false);
 
             var idCountryDefaultConfigration = await _db.EshopConfigurations.FirstOrDefaultAsync(t => t.IdShop == shopId && t.Name == "PS_COUNTRY_DEFAULT").ConfigureAwait(false);
 
@@ -97,7 +100,13 @@ namespace Blazor.Shop.Services.Services.Product
                         .ToList();
                
                 var shopPrice = IPriceCalculationForProduct.CalculatePrice(p, candidates);
-
+                var prodGroup = taxRulesGroups.FirstOrDefault(t => t.IdTaxRulesGroup == p.IdTaxRulesGroup);
+                var ruleProdTax = taxRules.FirstOrDefault(t => t.IdTaxRulesGroup == p.IdTaxRulesGroup && t.IdCountry.ToString() == idCountryDefaultConfigration.Value);
+                var tax = taxes.FirstOrDefault(t => t.IdTax == ruleProdTax.IdTax && t.Active == 1);
+                if (tax != null)
+                {
+                    shopPrice = shopPrice * (1 + tax.Rate / 100);
+                }
 
                 var aggregate = new Blazor.Shop.Model.LogicalEntities.Product
                 {
@@ -146,6 +155,10 @@ namespace Blazor.Shop.Services.Services.Product
             var eshopProductCountryTax = await _db.EshopProductCountryTaxes.ToListAsync(ct);
             var eshopProductDownload = await _db.EshopProductDownloads.ToListAsync(ct);
             var eshopProductGroupReductionCache = await _db.EshopProductGroupReductionCaches.ToListAsync(ct);
+            var taxRulesGroups = await _db.EshopTaxRulesGroups.Where(t => t.Active == 1).ToListAsync(ct).ConfigureAwait(false);
+            var taxRules = await _db.EshopTaxRules.Where(t => taxRulesGroups.Select(s => s.IdTaxRulesGroup).Contains(t.IdTaxRulesGroup)).ToListAsync(ct).ConfigureAwait(false);
+            var taxes = await _db.EshopTaxes.Where(t => taxRules.Select(s => (long)s.IdTax).Contains(t.IdTax)).ToListAsync(ct).ConfigureAwait(false);
+
             var prodIds = prods.Select(t => t.IdProduct).ToList();
             var allImages = await _db.EshopImages.Where(t => prodIds.Contains(t.IdProduct)).ToListAsync(ct);
             var allImageData = await _db.EshopEshopImageData
@@ -211,7 +224,13 @@ namespace Blazor.Shop.Services.Services.Product
                         .ToList();
 
                 var shopPrice = IPriceCalculationForProduct.CalculatePrice(p, candidates);
-
+                var prodGroup = taxRulesGroups.FirstOrDefault(t => t.IdTaxRulesGroup == p.IdTaxRulesGroup);
+                var ruleProdTax = taxRules.FirstOrDefault(t => t.IdTaxRulesGroup == p.IdTaxRulesGroup && t.IdCountry.ToString() == idCountryDefaultConfigration.Value);
+                var tax = taxes.FirstOrDefault(t => t.IdTax == ruleProdTax.IdTax && t.Active == 1);
+                if (tax != null)
+                {
+                    shopPrice = shopPrice * (1 + tax.Rate / 100);
+                }
                 var aggregate = new Blazor.Shop.Model.LogicalEntities.Product
                 {
                     EshopProduct = p,
@@ -269,6 +288,9 @@ namespace Blazor.Shop.Services.Services.Product
             var currencyDefault = await _db.EshopCurrencyShops.FirstOrDefaultAsync(t => t.ConversionRate == 1 && t.IdShop == shopId).ConfigureAwait(false);
 
             var idCountryDefaultConfigration = await _db.EshopConfigurations.FirstOrDefaultAsync(t => t.IdShop == shopId && t.Name == "PS_COUNTRY_DEFAULT").ConfigureAwait(false);
+            var taxRulesGroups = await _db.EshopTaxRulesGroups.Where(t => t.Active == 1).ToListAsync(ct).ConfigureAwait(false);
+            var taxRules = await _db.EshopTaxRules.Where(t => taxRulesGroups.Select(s => s.IdTaxRulesGroup).Contains(t.IdTaxRulesGroup)).ToListAsync(ct).ConfigureAwait(false);
+            var taxes = await _db.EshopTaxes.Where(t => taxRules.Select(s => (long)s.IdTax).Contains(t.IdTax)).ToListAsync(ct).ConfigureAwait(false);
 
 
             var countImages = allImages.Count();
@@ -306,7 +328,13 @@ namespace Blazor.Shop.Services.Services.Product
                     .ToList();
 
             var shopPrice = IPriceCalculationForProduct.CalculatePrice(prod, candidates);
-
+            var prodGroup = taxRulesGroups.FirstOrDefault(t => t.IdTaxRulesGroup == prod.IdTaxRulesGroup);
+            var ruleProdTax = taxRules.FirstOrDefault(t => t.IdTaxRulesGroup == prod.IdTaxRulesGroup && t.IdCountry.ToString() == idCountryDefaultConfigration.Value);
+            var tax = taxes.FirstOrDefault(t => t.IdTax == ruleProdTax.IdTax && t.Active == 1);
+            if (tax != null)
+            {
+                shopPrice = shopPrice * (1 + tax.Rate / 100);
+            }
 
             var aggregate = new Blazor.Shop.Model.LogicalEntities.Product
             {

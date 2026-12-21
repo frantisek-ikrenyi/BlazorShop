@@ -248,6 +248,7 @@
         slider.Shop.IdShop = _selectedShopId.Value;
         slider.Images = new List<HomePageSliderImage>();
         await SliderService.InsertAsync(slider);
+        NavigationManager.NavigateTo("/homepagesliders");
     }
 
     private void EditSlider(int sliderId)

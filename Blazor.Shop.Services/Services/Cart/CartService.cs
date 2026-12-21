@@ -669,6 +669,9 @@ namespace Blazor.Shop.Services.Services.Cart
                     var prices = IPriceCalculationForProduct.CalculatePricesForProduct(prodInfo, shopId, currencyDefault.IdCurrency, idCountryDefaultConfigration.Value, specialPrices);
                     newProd.UnitPrice = prices.Item1;
                     newProd.ProductUnitPrice = prices.Item2;
+                    var prodGroup = taxRulesGroups.FirstOrDefault(t => t.IdTaxRulesGroup == prodInfo.IdTaxRulesGroup);
+                    var ruleProdTax = taxRules.FirstOrDefault(t => t.IdTaxRulesGroup == prodInfo.IdTaxRulesGroup && t.IdCountry.ToString() == idCountryDefaultConfigration.Value);
+                    newProd.Tax = taxes.FirstOrDefault(t => t.IdTax == ruleProdTax.IdTax && t.Active == 1);
                 }
 
                 newProd.ImageUrl = await GetImageUrl(db,productId).ConfigureAwait(false);
@@ -845,6 +848,9 @@ namespace Blazor.Shop.Services.Services.Cart
                     var prices = IPriceCalculationForProduct.CalculatePricesForProduct(prodInfo, shopId, currencyDefault.IdCurrency, idCountryDefaultConfigration.Value, lstSpecific);
                     newProd.UnitPrice = prices.Item1;
                     newProd.ProductUnitPrice = prices.Item2;
+                    var prodGroup = taxRulesGroups.FirstOrDefault(t => t.IdTaxRulesGroup == prodInfo.IdTaxRulesGroup);
+                    var ruleProdTax = taxRules.FirstOrDefault(t => t.IdTaxRulesGroup == prodInfo.IdTaxRulesGroup && t.IdCountry.ToString() == idCountryDefaultConfigration.Value);
+                    newProd.Tax = taxes.FirstOrDefault(t => t.IdTax == ruleProdTax.IdTax && t.Active == 1);
                 }
 
                 newProd.ProductNames = new Dictionary<string, string>();

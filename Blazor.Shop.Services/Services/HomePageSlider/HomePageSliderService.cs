@@ -411,6 +411,7 @@ namespace Blazor.Shop.Services.Services.HomePageSlider
             _context.EshopHomePageSliderImageLangs.RemoveRange(languageRows);
             _context.EshopEshopImageData.RemoveRange(dataRows);
             _context.EshopHomePageSliderImages.RemoveRange(sliderImages);
+            await _context.SaveChangesAsync(cancellationToken);
         }
         private static EshopHomePageSlider CopySlider(
             EshopHomePageSlider source)
