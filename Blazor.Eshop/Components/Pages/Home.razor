@@ -2,6 +2,7 @@
 @using System.Globalization
 @using Blazor.Eshop.Components.Pages.Slider
 @using Blazor.Eshop.Components.Product
+@using Blazor.Eshop.Services
 @using Blazor.Eshop.Shared
 @using Blazor.Shop.Model.Db.Models
 @using Blazor.Shop.Model.LogicalEntities
@@ -17,6 +18,7 @@
 @inject ICartService CartService
 @inject ICartStore cartStore
 @inject CartCountState CartCount
+@inject CartDrawerService CartDrawerService
 
 <MudMainContent Style="background-color: lightblue;">
     <MudContainer MaxWidth="MaxWidth.Large" Class="py-6">
@@ -127,5 +129,6 @@
         await cartStore.AddAsync(cartKey, lineKey, 1, default);
         var snapshot = await cartStore.LoadAsync(cartKey, default);
         CartCount.SetItemCount(snapshot.ItemCount);
+        await CartDrawerService.ShowAsync();
     }
 }

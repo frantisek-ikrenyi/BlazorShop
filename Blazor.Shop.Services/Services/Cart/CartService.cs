@@ -945,6 +945,7 @@ namespace Blazor.Shop.Services.Services.Cart
             else
             {
                 var prodItem = prods.FirstOrDefault().Item;
+                db.Update<EshopCartProduct>(prodItem);
                 prodItem.Quantity = prodItem.Quantity + quantity;
             }
             await db.SaveChangesAsync(cancellationToken);
@@ -969,7 +970,7 @@ namespace Blazor.Shop.Services.Services.Cart
             var productRules = await db.Set<EshopCartRuleProductRuleGroup>().AsNoTracking().Where(t => idsCartRules.Contains(t.IdCartRule)).ToListAsync().ConfigureAwait(false);
             var shops = await db.Set<EshopCartRuleShop>().AsNoTracking().Where(t=> idsCartRules.Contains(t.IdCartRule)).ToListAsync().ConfigureAwait(false);
             var combinations = await db.Set<EshopCartRuleCombination>().AsNoTracking().Where(t=> idsCartRules.Contains(t.IdCartRule1) || idsCartRules.Contains(t.IdCartRule2)).ToListAsync().ConfigureAwait(false); ;
-            var cartProducts = await db.Set<EshopCartProduct>().AsNoTracking().Where(t => t.IdCart == eshopCart.IdCart).ToListAsync().ConfigureAwait(false);
+            var cartProducts = await db.Set<EshopCartProduct>().Where(t => t.IdCart == eshopCart.IdCart).ToListAsync().ConfigureAwait(false);
             var prodIds = cartProducts.Select(t => t.IdProduct).ToList();
             var productNames = await db.Set<EshopProductLang>().AsNoTracking().Where(t => prodIds.Contains(t.IdProduct)).ToListAsync().ConfigureAwait(false);
             var langs = await db.EshopLangs.ToListAsync();

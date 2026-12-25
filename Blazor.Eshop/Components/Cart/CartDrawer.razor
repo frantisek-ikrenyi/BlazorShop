@@ -1,18 +1,223 @@
-﻿@namespace Blazor.Eshop.Components.CartUi
+﻿@using System
+@using System.Linq
+@using System.Threading.Tasks
+@using Microsoft.AspNetCore.Components
+@using Blazor.Shop.Model
 @using System.Globalization
 @using Blazor.Eshop.Shared
 @using Blazor.Shop.Model.Db.Models
+@using Blazor.Shop.Model.LogicalEntities
 @using Blazor.Shop.Services.Interfaces.Cart
-@using Blazor.Shop.Services.Interfaces.Product
-@using Microsoft.AspNetCore.Components
 @using Microsoft.Extensions.Logging
 @using MudBlazor
-@typeparam TKey where TKey : notnull
-
 @using ShopCart = Blazor.Shop.Model.LogicalEntities.Cart
 
 @inject ShopContextService ShopContextService
 @inject ICartService CartService
-@inject IProductService ProductService
+@inject ILogger<CartDrawer> Logger
+@inject NavigationManager Navigation
 
-@inject ILogger<CartDrawer<TKey>> Logger
+<MudDrawer Open="@Open" OpenChanged="SetOpenAsync"
+           Anchor="Anchor.Right" Variant="DrawerVariant.Temporary"
+           Elevation="8" Width="min(480px, 100vw)" Overlay="true">
+    <div class="drawer-shell">
+        <header class="drawer-header">
+            <h2>Shopping Cart</h2>
+            <MudIconButton Icon="@Icons.Material.Filled.Close"
+                           OnClick="CloseAsync" aria-label="Close shopping cart" />
+        </header>
+        @if (IsBusy)
+        {
+            <MudProgressLinear Indeterminate="true" />
+        }
+        @if (_error is not null)
+        {
+            <MudAlert Severity="Severity.Error">@_error</MudAlert>
+            <MudButton Disabled="@IsBusy" OnClick="ReloadAsync">Retry</MudButton>
+        }
+        @if (_cart?.Products.Count > 0)
+        {
+            <section class="drawer-products" aria-label="Cart products">
+                @foreach (var line in _cart.Products)
+                {
+                    <article class="drawer-line" @key="line.Item.IdCartLine">
+                        <img class="product-photo" src="@line.ImageUrl" alt="@ProductName(line)" />
+                        <div class="product-content">
+                            <strong class="product-name">@ProductName(line)</strong>
+                            <div class="quantity-control">
+                                <MudIconButton Icon="@Icons.Material.Filled.Remove" Size="Size.Small"
+                                               Disabled="@(IsBusy || line.Item.Quantity <= 1)"
+                                               OnClick="@(() => ChangeLineAsync(line.Item, -1))" aria-label="Decrease quantity" />
+                                <span>@line.Item.Quantity</span>
+                                <MudIconButton Icon="@Icons.Material.Filled.Add" Size="Size.Small"
+                                               Disabled="@(IsBusy || line.Item.Quantity >= 99)"
+                                               OnClick="@(() => ChangeLineAsync(line.Item, 1))" aria-label="Increase quantity" />
+                            </div>
+                            <div class="product-price">
+                                <strong>@Money(UnitPrice(line))</strong>
+                                <span>× @line.Item.Quantity</span>
+                            </div>
+                        </div>
+                        <MudIconButton Class="remove-line" Icon="@Icons.Material.Filled.Cancel"
+                                       Size="Size.Small" Disabled="@IsBusy"
+                                       OnClick="@(() => ChangeLineAsync(line.Item, 0))" aria-label="Remove product" />
+                    </article>
+                }
+            </section>
+            <footer class="drawer-summary" aria-live="polite">
+                <div class="summary-row"><span>Subtotal</span><strong>@Money(Subtotal)</strong></div>
+                @if (Discount > 0)
+                {
+                    <div class="summary-row"><span>Discount</span><strong>−@Money(Discount)</strong></div>
+                }
+                <div class="summary-row"><span>Shipping</span><strong>@(ShippingCost is null ? "Calculated at checkout" : ShippingCost == 0 ? "Free" : Money(ShippingCost.Value))</strong></div>
+                <div class="summary-row total"><span>@(ShippingCost is null ? "Total (excl. shipping)" : "Total")</span><strong>@Money(Total)</strong></div>
+                <div class="drawer-actions">
+                    <button type="button" style="background-color: darkblue;" disabled="@IsBusy" @onclick="CheckoutAsync">Proceed to checkout</button>
+                    <button type="button" style="background-color: darkblue;" @onclick="CloseAsync">Continue shopping</button>
+                </div>
+            </footer>
+        }
+        else if (!_loading && _error is null)
+        {
+            <div class="empty-cart">
+                Your cart is empty.
+                <MudButton OnClick="CloseAsync">Continue shopping</MudButton>
+            </div>
+        }
+    </div>
+</MudDrawer>
+
+@code {
+    [Parameter] public bool Open { get; set; }
+    [Parameter] public EventCallback<bool> OpenChanged { get; set; }
+    [Parameter] public EventCallback CartChanged { get; set; }
+    [Parameter] public string CurrencySymbol { get; set; } = "£";
+    [Parameter] public decimal? ShippingCost { get; set; }
+    [Parameter] public decimal Discount { get; set; }
+    [Parameter] public string CheckoutUrl { get; set; } = "checkout/payment-delivery";
+
+    private ShopCart? _cart;
+    private bool _wasOpen, _loading, _saving;
+    private string? _error;
+    private int _loadVersion;
+    private bool IsBusy => _loading || _saving;
+    private string? SessionId => ShopContextService.Context.context.SessionId.ToString();
+    private long ShopId => ShopContextService.Context.ShopId;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        var opening = Open && !_wasOpen;
+        _wasOpen = Open;
+        if (opening) await ReloadAsync();
+    }
+
+    private Task SetOpenAsync(bool value) => OpenChanged.InvokeAsync(value);
+    private Task CloseAsync() => SetOpenAsync(false);
+    private async Task CheckoutAsync()
+    {
+        await CloseAsync();
+        Navigation.NavigateTo(CheckoutUrl);
+    }
+
+    private string ProductName(CartItem line) =>
+        line.ProductNames.TryGetValue(ShopContextService.Context.context.Language.ToLowerInvariant(), out var name)
+            ? name : line.Item.IdProduct.ToString();
+
+    private static decimal UnitPrice(CartItem line) => line.UnitPrice * (1 + line.Tax.Rate / 100);
+    private string Money(decimal amount) => CurrencySymbol + amount.ToString("N2", CultureInfo.InvariantCulture);
+
+    private decimal Subtotal
+    {
+        get
+        {
+            decimal result = 0;
+            if (_cart is null) return result;
+            foreach (var prod in _cart.Products)
+            {
+                result += UnitPrice(prod) * prod.Item.Quantity;
+                foreach (var svc in prod.SelectedServices.Services)
+                    result += prod.Item.Quantity * svc.TotalPriceTaxIncl;
+                foreach (var accessory in prod.RelatedProducts)
+                    if (accessory.Checked)
+                        result += accessory.Product.UnitPrice * prod.Item.Quantity * (1 + accessory.Tax.Rate / 100);
+            }
+            return result;
+        }
+    }
+    private decimal Total => Subtotal - Discount + (ShippingCost ?? 0m);
+
+    public async Task ReloadAsync()
+    {
+        var version = ++_loadVersion;
+        _loading = true;
+        _error = null;
+        _cart = null;
+        try
+        {
+            if (string.IsNullOrWhiteSpace(SessionId) || ShopId <= 0)
+            {
+                _error = "Shopping session is not ready.";
+                return;
+            }
+            var cart = await CartService.GetCartFromSession(SessionId!, ShopId);
+            if (version == _loadVersion) _cart = cart;
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Could not load cart.");
+            if (version == _loadVersion) _error = "Could not load your cart.";
+        }
+        finally
+        {
+            if (version == _loadVersion) _loading = false;
+            await InvokeAsync(StateHasChanged);
+        }
+    }
+
+    private async Task ChangeLineAsync(EshopCartProduct displayedLine, int quantityChange)
+    {
+        if (IsBusy || _cart is null || string.IsNullOrWhiteSpace(SessionId) || ShopId <= 0) return;
+        var cartId = _cart.CartInfo.IdCart;
+        var version = _loadVersion;
+        _saving = true;
+        _error = null;
+        try
+        {
+            var latest = await CartService.GetCartFromSession(SessionId!, ShopId);
+            if (version != _loadVersion) return;
+            var line = latest?.CartInfo.IdCart == cartId
+                ? latest!.Products.FirstOrDefault(x => LineKey(x.Item) == LineKey(displayedLine)) : null;
+            if (latest is not null && line is not null)
+            {
+                if (quantityChange == 0) latest.Products.Remove(line);
+                else if (quantityChange > 0 && line.Item.Quantity < 99) line.Item.Quantity++;
+                else if (quantityChange < 0 && line.Item.Quantity > 1) line.Item.Quantity--;
+                else { _cart = latest; return; }
+                await CartService.UpdateAsync(latest);
+            }
+            await ReloadAsync();
+            await CartChanged.InvokeAsync();
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Could not update cart line.");
+            _error = "Could not update your cart. Please retry.";
+        }
+        finally { _saving = false; }
+    }
+
+    public Task RefreshAsync()
+    {
+        return InvokeAsync(async () =>
+        {
+            await ReloadAsync();
+
+            StateHasChanged();
+        });
+    }
+
+    private static (long ProductId, long AttributeId, long CustomizationId, long AddressId)
+        LineKey(EshopCartProduct line) =>
+        (line.IdProduct, line.IdProductAttribute, line.IdCustomization, line.IdAddressDelivery);
+}

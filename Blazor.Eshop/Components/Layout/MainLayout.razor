@@ -1,18 +1,22 @@
 ﻿@using System.Globalization
+@using Blazor.Eshop.Components.Cart
+@using Blazor.Eshop.Services
 @using Blazor.Eshop.Shared
 @using Blazor.Shop.Model.LogicalEntities
 @using Blazor.Shop.Services.Interfaces.StoreFrontVisitTracker
 @using Microsoft.EntityFrameworkCore.Metadata.Internal
 @using Microsoft.JSInterop
 
-
 @inherits LayoutComponentBase
+
+@implements IDisposable
 
 @inject ShopContextService ShopContextService
 @inject ICartStore cartStore
 @inject NavigationManager Navigation
 @inject IStorefrontVisitTracker VisitTracker
 @inject IJSRuntime JS
+@inject CartDrawerService CartDrawerService
 
 @if (_loaded)
 {
@@ -39,6 +43,10 @@
             </main>
 
         </div>
+            <CartDrawer @ref="_cartDrawer"
+                @bind-Open="_cartDrawerOpen"
+                CartChanged="RefreshCartCountAsync"
+                CurrencySymbol="£" />
     </div>
 }
 @code{
@@ -49,8 +57,43 @@
 
     private string? _lastTrackedPath;
 
+    private bool _cartDrawerOpen = false;
+
+    private CartDrawer? _cartDrawer;
+
+    private Task ShowCartDrawerAsync()
+    {
+        return InvokeAsync(async () =>
+        {
+            if (_cartDrawerOpen && _cartDrawer is not null)
+            {
+                await _cartDrawer.RefreshAsync();
+            }
+
+            _cartDrawerOpen = true;
+
+            await RefreshCartCountAsync();
+
+            StateHasChanged();
+        });
+    }
+
+    private async Task RefreshCartCountAsync()
+    {
+        CartKey key = new CartKey()
+        {
+            SessionId = ShopContextService.Context.context.SessionId,
+            ShopId = ShopContextService.Context.ShopId
+        };
+
+        var snapshot = await cartStore.LoadAsync(key, default);
+
+        await InvokeAsync(StateHasChanged);
+    }
+
     protected override async Task OnInitializedAsync()
     {
+        CartDrawerService.OnShow += ShowCartDrawerAsync;
         var lang = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName;
         if(lang == "en")
         {
@@ -61,6 +104,13 @@
            ShopContextService.Context.context.Language = lang;
         }
     }
+
+
+    public void Dispose()
+    {
+        CartDrawerService.OnShow -= ShowCartDrawerAsync;
+    }
+
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {

@@ -1,12 +1,15 @@
 ﻿
 @using System.Globalization
 @using Blazor.Eshop.Components.NavLink
+@using Blazor.Eshop.Services
 @using Blazor.Eshop.Shared
 @using Blazor.Shop.Model.LogicalEntities
+@using Blazor.Shop.Services.Interfaces.Cart
 @using Blazor.Shop.Services.Interfaces.Category
 @using Blazor.Shop.Services.Interfaces.Language
 @using Microsoft.Extensions.Localization
 @using MudBlazor
+
 
 @implements IDisposable
 
@@ -15,6 +18,7 @@
 @inject ICartStore cartStore
 @inject ShopContextService contextService
 @inject CartCountState CartCount
+
 
 <MudPaper Class="sticky-menu px-4 py-2" Elevation="2">
 
@@ -96,7 +100,6 @@
         <MudNavLink Href="/brands">@L["Brands"]</MudNavLink>
         <MudNavLink Href="/contact">@L["Contact"]</MudNavLink>
     </MudStack>
-
 </MudPaper>
 
 @code {
@@ -132,6 +135,7 @@
     ILanguageService _languageService;
 
 
+
     public NavMenu(ILanguageService languageService, ICategoryService categoryService)
     {
         _languageService = languageService;
@@ -154,7 +158,9 @@
     protected override async Task OnInitializedAsync()
     {
         CartCount.Changed += OnCartCountChanged;
-
+        CartKey cartKey = new CartKey() { SessionId = contextService.Context.context.SessionId, ShopId = contextService.Context.ShopId };
+        var snapshot = await cartStore.LoadAsync(cartKey, default);
+        CartCount.SetItemCount(snapshot.ItemCount);
         var langs = await _languageService.GetLanguages().ConfigureAwait(false);
         languages = langs?.ToList();
         categories = await _catService.GetCategories();

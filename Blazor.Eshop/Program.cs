@@ -1,5 +1,6 @@
 using Blazor.Eshop.Components;
 using Blazor.Eshop.Components.Account;
+using Blazor.Eshop.Services;
 using Blazor.Eshop.Shared;
 using Blazor.Shop.Model.Db.Models;
 using Blazor.Shop.Model.Identity.Context;
@@ -80,6 +81,7 @@ builder.Services.AddScoped<ProtectedSessionStorage>();
 builder.Services.AddScoped<IStorefrontVisitTracker, StorefrontVisitTracker>();
 builder.Services.AddScoped<IStorefrontVisitContext, StoreFrontVisitContext>();
 builder.Services.AddSingleton<TimeProvider>(TimeProvider.System);
+builder.Services.AddScoped<CartDrawerService>();
 
 builder.Services.AddPanoramicDataBlazor();
 builder.Services.AddMudServices();

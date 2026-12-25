@@ -1,14 +1,15 @@
 ﻿@page "/categories/{category_id}"
-@using Blazor.Eshop.Components.Product
-@using Blazor.Eshop.Shared
-@using Blazor.Eshop.Components.Pages.Slider
-@using Blazor.Shop.Services.Interfaces.Product
-@using Blazor.Shop.Model.LogicalEntities
 @using System.Globalization
+@using Blazor.Eshop.Components.Pages.Slider
+@using Blazor.Eshop.Components.Product
+@using Blazor.Eshop.Services
+@using Blazor.Eshop.Shared
 @using Blazor.Shop.Model.Db.Models
-@using Blazor.Shop.Services.Interfaces.Language
-@using Blazor.Shop.Services.Interfaces.Category
+@using Blazor.Shop.Model.LogicalEntities
 @using Blazor.Shop.Services.Interfaces.Cart
+@using Blazor.Shop.Services.Interfaces.Category
+@using Blazor.Shop.Services.Interfaces.Language
+@using Blazor.Shop.Services.Interfaces.Product
 
 @inject ShopContextService ShopContextService
 @inject NavigationManager NavigationManager
@@ -17,7 +18,7 @@
 @inject ILanguageService LanguageService
 @inject ICategoryService CategoryService;
 @inject ICartService CartService;
-
+@inject CartDrawerService CartDrawerService
 
 <MudMainContent Style="background-color: lightblue;">
     <MudContainer MaxWidth="MaxWidth.Large" Class="py-6">
@@ -148,5 +149,6 @@
         cart.Products = new List<CartItem>();
         cart.CartRules = new List<CartRule>();
         var res = await CartService.InsertAsync(cart);
+        await CartDrawerService.ShowAsync();
     }
 }
