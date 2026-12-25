@@ -204,7 +204,7 @@ namespace Blazor.Shop.Services.Services.Cart
                 }
             }
 
-            totalWithVat += prod.UnitPrice * prod.Item.Quantity * (1 + prod.Tax.Rate);
+            totalWithVat += prod.UnitPrice * prod.Item.Quantity * (1 + prod.Tax.Rate/100);
             totalWithoutVat += prod.UnitPrice * prod.Item.Quantity;
             
             foreach (var svc in prod.SelectedServices.Services)
@@ -235,7 +235,7 @@ namespace Blazor.Shop.Services.Services.Cart
                     totalWithoutVat += accessory.UnitPrice * prod.Item.Quantity;
                 }
             }
-            return new Tuple<decimal, decimal>(totalPriceWithoutVat, totalWithVat);
+            return new Tuple<decimal, decimal>(totalWithoutVat, totalWithVat);
         }
 
         private Tuple<decimal, decimal> GetPricesWithAndWithoutTax(Blazor.Shop.Model.LogicalEntities.Cart cart)
@@ -245,7 +245,7 @@ namespace Blazor.Shop.Services.Services.Cart
 
             foreach (var prod in cart.Products)
             {
-                totalWithVat += prod.UnitPrice * prod.Item.Quantity * (1 + prod.Tax.Rate);
+                totalWithVat += prod.UnitPrice * prod.Item.Quantity * (1 + prod.Tax.Rate/100);
                 totalWithoutVat += prod.UnitPrice * prod.Item.Quantity;
                 foreach (var svc in prod.SelectedServices.Services)
                 {
@@ -256,7 +256,7 @@ namespace Blazor.Shop.Services.Services.Cart
                 {
                     if (accessory.Checked)
                     {
-                        totalWithVat += accessory.UnitPrice * prod.Item.Quantity * (1 + accessory.Tax.Rate);
+                        totalWithVat += accessory.UnitPrice * prod.Item.Quantity * (1 + accessory.Tax.Rate/100);
                         totalWithoutVat += accessory.UnitPrice * prod.Item.Quantity;
                     }
                 }
@@ -471,7 +471,7 @@ namespace Blazor.Shop.Services.Services.Cart
                 total += prodPrices.Item1;
                 totalVat += prodPrices.Item2; 
             }
-            return new Tuple<bool, decimal, decimal, decimal>(false, totalVat, total, totalVat - prices.Item1);
+            return new Tuple<bool, decimal, decimal, decimal>(true, totalVat, total, totalVat - prices.Item1);
         }
 
         public async Task<List<EshopCartRule>> GetDiscountCodesAsync(long shopId, CancellationToken cancellationToken = default)
@@ -509,11 +509,11 @@ namespace Blazor.Shop.Services.Services.Cart
                 if(service.PricingType == ServicePricingType.PercentageOfProductPrice && product != null && service.Percentage != null)
                 {
                     priceWithoutTax = service.Percentage.Value * product.UnitPrice;
-                    if(shopData.MaximumProductPrice!= null && product.UnitPrice > shopData.MaximumProductPrice.Value)
+                    if(shopData.MaximumProductPrice!= null && product.Price > shopData.MaximumProductPrice.Value)
                     {
                         priceWithoutTax = -1;
                     }
-                    if (shopData.MinimumProductPrice != null && product.UnitPrice < shopData.MinimumProductPrice.Value)
+                    if (shopData.MinimumProductPrice != null && product.Price < shopData.MinimumProductPrice.Value)
                     {
                         priceWithoutTax = -1;
                     }
@@ -524,16 +524,16 @@ namespace Blazor.Shop.Services.Services.Cart
                 }
                 if(service.PricingType == ServicePricingType.PriceRange && product != null && product.UnitPrice > 0)
                 {
-                    var range = ranges.FirstOrDefault(t => t.PriceFrom <= product.UnitPrice && t.PriceTo >= product.UnitPrice && t.IdShop == shopData?.IdShop && t.IdCurrency == defaultCurrency);
+                    var range = ranges.FirstOrDefault(t => t.PriceFrom <= product.Price && t.PriceTo >= product.Price && t.IdShop == shopData?.IdShop && t.IdCurrency == defaultCurrency);
                     if (range != null)
                     {
                         priceWithoutTax = range.ServicePrice;
                     }
-                    if (shopData.MaximumProductPrice != null && product.UnitPrice > shopData.MaximumProductPrice.Value)
+                    if (shopData.MaximumProductPrice != null && product.Price > shopData.MaximumProductPrice.Value)
                     {
                         priceWithoutTax = -1;
                     }
-                    if (shopData.MinimumProductPrice != null && product.UnitPrice < shopData.MinimumProductPrice.Value)
+                    if (shopData.MinimumProductPrice != null && product.Price < shopData.MinimumProductPrice.Value)
                     {
                         priceWithoutTax = -1;
                     }
@@ -548,11 +548,11 @@ namespace Blazor.Shop.Services.Services.Cart
                     {
                         priceWithoutTax = shopData.Price.Value;
                     }
-                    if (shopData.MaximumProductPrice != null && product.UnitPrice > shopData.MaximumProductPrice.Value)
+                    if (shopData.MaximumProductPrice != null && product.Price > shopData.MaximumProductPrice.Value)
                     {
                         priceWithoutTax = -1;
                     }
-                    if (shopData.MinimumProductPrice != null && product.UnitPrice < shopData.MinimumProductPrice.Value)
+                    if (shopData.MinimumProductPrice != null && product.Price < shopData.MinimumProductPrice.Value)
                     {
                         priceWithoutTax = -1;
                     }
@@ -760,13 +760,15 @@ namespace Blazor.Shop.Services.Services.Cart
             }
             else
             {
-                var prodItem = prods.FirstOrDefault()?.Item;
-                if(prodItem != null)
+                var prodItem = prods.FirstOrDefault().Item;
+                db.Update<EshopCartProduct>(prodItem);
+                if (prodItem != null)
                 {
                     prodItem.Quantity = quantity;
                     if(prodItem.Quantity == 0)
                     {
                         db.Set<EshopCartProduct>().Remove(prodItem);
+                        cart.Products.Remove(prods.FirstOrDefault(t => t.Item.IdProduct == prodItem.IdProduct));
                     }
                 }
             }
